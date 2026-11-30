@@ -83,16 +83,23 @@ post:
     For `approve`, `block`, and `unblock`, every other payout request is counted as unchanged if the action does not change it.
     For `auto-allocate`, the action does not apply to a payout request that does not qualify for it.
 
-    For `process`, allocations that do not qualify are skipped, and allocations that qualify are queued together.
-    If queueing fails, no allocation is queued, and an error is returned.
+    For `process`, the operation queues each pending allocation of the batch that qualifies for processing.
+    The action does not apply to an allocation that is no longer `pending`,
+    or to an allocation with a payout request that is blocked.
+    The action also does not apply to an allocation with a payout request that has the `fulfilled`, `canceled`, `split`, or `merged` status.
+    The action also does not apply to an allocation with a gateway account that is not `active` or does not allow payouts.
+    If queueing fails, an error is returned.
+    Allocations that are sent for processing before the failure remain `queued`,
+    and the allocations that are not sent for processing return to `pending`.
 
     The operation completes before the response returns.
     If the batch does not exist, a `422` error is returned.
 
-    The operation is stored if `type` is `approve`, `block`, `unblock`, `add`, `remove`, or `move`.
+    The operation is stored if `type` is `approve`, `block`, `unblock`, `process`, `add`, `remove`, or `move`.
     For these types, the `201` response contains the stored operation.
-    To list the payout requests that the action does not apply to, with the reason for each, use the [Retrieve payout request batch operation items](https://www.rebilly.com/catalog/all/transactions/getpayoutrequestbatchoperationitemcollection) operation.
-    The `auto-allocate` and `process` operations are not stored, and the response is a `200`.
+    To list the payout requests, or allocations for `process`, that the action does not apply to, with the reason for each,
+    use the [Retrieve payout request batch operation items](https://www.rebilly.com/catalog/all/transactions/getpayoutrequestbatchoperationitemcollection) operation.
+    The `auto-allocate` operation is not stored, and the response is a `200`.
     If the request fails, no operation is stored.
   requestBody:
     required: true
