@@ -12,9 +12,15 @@ post:
   description: |-
     Refunds a credit memo with a specified ID.
     The transactions of the last invoice for the order or the invoice directly related to the credit memo are refunded.
+
     If the credit memo available amount exceeds the refundable amount of invoice transactions,
-    the request fails with a `409` response and no refund is created.
-    If the credit memo has the `quotation` status, the request fails in the same way.
+    a `409` error is returned and no refund is created.
+    If the credit memo has the `quotation` status, a `409` error is returned and no refund is created.
+
+    If the `unusedAmount` value is greater than zero and no refund is approved or pending,
+    a `409` error is returned and the credit memo is not changed.
+    If only some of the refunds are approved, the request succeeds.
+    The `unusedAmount` value of the credit memo is the amount that is not refunded.
   responses:
     '200':
       description: Credit memo refunded.
