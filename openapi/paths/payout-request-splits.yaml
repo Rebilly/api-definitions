@@ -48,7 +48,16 @@ post:
                 exclusiveMinimum: 0
               example: [50.00, 30.00, 20.00]
             splitReason:
-              $ref: ../components/schemas/PayoutRequestSplitReason.yaml
+              description: Reason for splitting the payout request.
+              type: string
+              enum:
+                - payment-instrument-limit
+                - processor-limit
+                - risk-review
+                - compliance-review
+                - partial-processing
+                - operational-reconciliation
+                - other
             splitDescription:
               description: Additional description for splitting the payout request.
               type:
