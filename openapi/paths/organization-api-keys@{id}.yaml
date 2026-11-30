@@ -1,0 +1,99 @@
+parameters:
+  - $ref: ../components/parameters/resourceId.yaml
+get:
+  x-products:
+    - Users
+  tags:
+    - API keys
+  summary: Retrieve an organization API key
+  operationId: GetOrganizationApiKey
+  x-sdk-operation-name: get
+  description: |-
+    Retrieves an API key with a specified ID that is owned by a member of the organization.
+    For secret keys, `secretKey` is masked.
+  responses:
+    '200':
+      description: API key retrieved.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/OrganizationApiKey.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+put:
+  x-products:
+    - Users
+  tags:
+    - API keys
+  summary: Update an organization API key
+  operationId: PutOrganizationApiKey
+  x-sdk-operation-name: update
+  description: |-
+    Updates an API key with a specified ID that is owned by a member of the organization.
+    Changes to `acl` apply only to the organization.
+    Changes to `description` apply to every organization that the API key has access to.
+    If the API key has access to another organization,
+    and the request changes `allowedIps` or `expirationTime`, a `422` error is returned.
+
+    The API key continues to be owned by the same member, and its `type` does not change.
+    This operation does not create API keys.
+  responses:
+    '200':
+      description: API key updated.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/OrganizationApiKey.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '422':
+      $ref: ../components/responses/ValidationError.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
+  requestBody:
+    $ref: ../components/requestBodies/PutOrganizationApiKey.yaml
+delete:
+  x-products:
+    - Users
+  tags:
+    - API keys
+  summary: Delete an organization API key
+  operationId: DeleteOrganizationApiKey
+  x-sdk-operation-name: delete
+  description: |-
+    Deletes an API key with a specified ID that is owned by a member of the organization,
+    if the API key has access to no other organization.
+    The deleted API key can no longer be used to authenticate requests.
+
+    If the API key has access to other organizations,
+    only the permissions of the API key that apply to the organization are removed.
+    The API key no longer has access to the organization, and retains its access to the other organizations.
+    If the API key has permissions that apply to every organization,
+    and the owner is a member of more than 100 other organizations,
+    a `409` error is returned.
+  responses:
+    '204':
+      description: API key deleted.
+      headers:
+        Rate-Limit-Limit:
+          $ref: ../components/headers/Rate-Limit-Limit.yaml
+        Rate-Limit-Remaining:
+          $ref: ../components/headers/Rate-Limit-Remaining.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml

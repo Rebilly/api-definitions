@@ -1,0 +1,48 @@
+content:
+  application/json:
+    schema:
+      type: object
+      required:
+        - description
+      properties:
+        description:
+          description: API key description.
+          type: string
+        allowedIps:
+          description: |-
+            List of IP addresses that are permitted access.
+            Private subnets are prohibited.
+            To remove restrictions, set this property to `null`.
+            If this property is omitted from an update request, the allowed IPs are not changed.
+            If the API key has access to another organization,
+            and this value changes, a `422` error is returned.
+          $ref: ../schemas/AllowedIps.yaml
+        expirationTime:
+          description: |-
+            Date and time when the API key expires.
+            After this time, requests that use the API key receive a `401` response.
+            If this value is not in the future, a `422` error is returned.
+            To remove the expiration, set this property to `null`.
+            If this property is omitted from an update request, the expiration time is not changed.
+            If the API key has access to another organization,
+            and this value changes, a `422` error is returned.
+          type: ['string', 'null']
+          format: date-time
+        acl:
+          description: |-
+            Permissions of the API key in the organization.
+            To retain the current permissions, omit this property.
+            Specified permissions replace only the permissions of the API key that apply to the organization.
+            An `organizationId` scope must contain only the ID of the organization.
+            A scope without `organizationId` applies to the organization only.
+            Permissions that apply to every organization continue to apply in other organizations of which the owner is a member.
+            These permissions no longer extend to organizations that the owner joins later.
+            If the API key has permissions that apply to every organization,
+            and the owner is a member of more than 100 other organizations,
+            a `422` error is returned.
+            If the specified permissions match the current permissions in the organization,
+            the permissions of the API key remain unchanged.
+            For more information, see [Ownership of an API key](https://www.rebilly.com/docs/dev-docs/api-keys/#ownership-of-an-api-key).
+          $ref: ../schemas/Acl.yaml
+description: Organization API key update.
+required: true
