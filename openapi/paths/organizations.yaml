@@ -68,7 +68,17 @@ post:
     '401':
       $ref: ../components/responses/Unauthorized.yaml
     '403':
-      $ref: ../components/responses/Forbidden.yaml
+      description: |-
+        Access forbidden.
+        If the organization requires multi-factor authentication (MFA) and the session has not passed MFA, a `403` error is returned, and `error` is `mfa_required`.
+        In the live environment, if the user is not a member of an active organization and the account is less than seven days old, a `403` error is returned.
+        In that case, `error` contains a message that new accounts can create a live organization seven days after sign-up.
+        If an API key is used and the user is not a member of an active organization, a `403` error is returned at any account age.
+        The sandbox environment is not restricted.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/ProblemTypes/Forbidden.yaml
     '409':
       $ref: ../components/responses/Conflict.yaml
     '422':
