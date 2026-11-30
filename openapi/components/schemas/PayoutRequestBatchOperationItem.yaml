@@ -1,0 +1,40 @@
+type: object
+description: Payout request that does not qualify for the action of a payout request batch operation, with the reason.
+required:
+  - operationId
+  - resourceType
+  - resourceId
+  - outcome
+  - reason
+properties:
+  operationId:
+    description: ID of the payout request batch operation.
+    type: string
+    readOnly: true
+    maxLength: 50
+    example: ope_0YVDMDE2BMC6KBB5MX76RF6T80
+  resourceType:
+    description: Type of the item.
+    type: string
+    readOnly: true
+    enum:
+      - payout-request
+  resourceId:
+    description: ID of the payout request.
+    type: string
+    readOnly: true
+    maxLength: 50
+    example: pout_req_0YVDMDE2BMC6KBB5MX76RF6T80
+  outcome:
+    description: Outcome of the operation for the payout request.
+    type: string
+    readOnly: true
+    enum:
+      - skipped
+  reason:
+    description: Reason that the payout request does not qualify for the action.
+    type:
+      - string
+      - 'null'
+    readOnly: true
+    example: Payout request is blocked.

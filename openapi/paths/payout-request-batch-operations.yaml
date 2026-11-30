@@ -1,3 +1,44 @@
+get:
+  x-internal: true
+  x-badges:
+    - name: Experimental
+  x-products:
+    - Core
+  tags:
+    - Transactions
+  summary: Retrieve payout request batch operations
+  operationId: GetPayoutRequestBatchOperationCollection
+  x-sdk-operation-name: getAll
+  description: |-
+    Retrieves a list of stored payout request batch operations, newest first.
+    To list the operations for one batch, filter by `batchId`.
+  parameters:
+    - $ref: ../components/parameters/collectionLimit.yaml
+    - $ref: ../components/parameters/collectionOffset.yaml
+    - $ref: ../components/parameters/collectionFilter.yaml
+    - $ref: ../components/parameters/collectionSort.yaml
+  responses:
+    '200':
+      description: List of payout request batch operations retrieved.
+      headers:
+        Pagination-Total:
+          $ref: ../components/headers/Pagination-Total.yaml
+        Pagination-Limit:
+          $ref: ../components/headers/Pagination-Limit.yaml
+        Pagination-Offset:
+          $ref: ../components/headers/Pagination-Offset.yaml
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../components/schemas/PayoutRequestBatchOperation.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
 post:
   x-internal: true
   x-badges:
@@ -31,20 +72,28 @@ post:
     A batch contains a maximum of 1000 payout requests.
     For `add`, `remove`, and `move`, the operation is atomic.
     If the operation cannot add, remove, or move a specified payout request,
-    the operation returns a `409` response and changes no batch membership.
+    a `409` error is returned, and no batch membership changes.
 
     For `block` and `unblock`, if the request includes `payoutRequestIds`
     and a specified payout request is not associated with this batch,
-    the operation returns a `409` response and changes no payout request.
+    a `409` error is returned, and no payout request changes.
 
     For the other types, each payout request is checked independently.
-    Payout requests that do not qualify for the action are skipped.
+    For `approve`, the action does not apply to a payout request in the `pending` status, or to a payout request in the `ready` status that is blocked.
+    For `approve`, `block`, and `unblock`, every other payout request is counted as unchanged if the action does not change it.
+    For `auto-allocate`, the action does not apply to a payout request that does not qualify for it.
 
     For `process`, allocations that do not qualify are skipped, and allocations that qualify are queued together.
-    If queueing fails, no allocation is queued and the operation returns an error.
+    If queueing fails, no allocation is queued, and an error is returned.
 
     The operation completes before the response returns.
-    If the batch does not exist, the operation returns a `422` response.
+    If the batch does not exist, a `422` error is returned.
+
+    The operation is stored if `type` is `approve`, `block`, `unblock`, `add`, `remove`, or `move`.
+    For these types, the `201` response contains the stored operation.
+    To list the payout requests that the action does not apply to, with the reason for each, use the [Retrieve payout request batch operation items](https://www.rebilly.com/catalog/all/transactions/getpayoutrequestbatchoperationitemcollection) operation.
+    The `auto-allocate` and `process` operations are not stored, and the response is a `200`.
+    If the request fails, no operation is stored.
   requestBody:
     required: true
     description: Action to apply to a payout request batch.
@@ -56,6 +105,19 @@ post:
     '200':
       description: Batch operation completed.
       headers:
+        Rate-Limit-Limit:
+          $ref: ../components/headers/Rate-Limit-Limit.yaml
+        Rate-Limit-Remaining:
+          $ref: ../components/headers/Rate-Limit-Remaining.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/PayoutRequestBatchOperationResult.yaml
+    '201':
+      description: Batch operation created.
+      headers:
+        Location:
+          $ref: ../components/headers/Location.yaml
         Rate-Limit-Limit:
           $ref: ../components/headers/Rate-Limit-Limit.yaml
         Rate-Limit-Remaining:

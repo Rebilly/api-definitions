@@ -1,0 +1,34 @@
+parameters:
+  - $ref: ../components/parameters/resourceId.yaml
+get:
+  x-internal: true
+  x-badges:
+    - name: Experimental
+  x-products:
+    - Core
+  tags:
+    - Transactions
+  summary: Retrieve a payout request batch operation
+  operationId: GetPayoutRequestBatchOperation
+  x-sdk-operation-name: get
+  description: Retrieves a stored payout request batch operation with a specified ID.
+  responses:
+    '200':
+      description: Payout request batch operation retrieved.
+      headers:
+        Rate-Limit-Limit:
+          $ref: ../components/headers/Rate-Limit-Limit.yaml
+        Rate-Limit-Remaining:
+          $ref: ../components/headers/Rate-Limit-Remaining.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/PayoutRequestBatchOperation.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml

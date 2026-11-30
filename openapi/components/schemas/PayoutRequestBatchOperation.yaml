@@ -1,12 +1,26 @@
 type: object
 description: |-
-  Action applied to a payout request batch.
+  Stored action applied to a payout request batch.
   A payout request batch is a group of payout requests that you manage together.
 required:
+  - id
   - type
   - batchId
+  - targetBatchId
+  - startedBy
+  - userId
   - status
+  - total
+  - applied
+  - skipped
+  - unchanged
 properties:
+  id:
+    description: ID of the payout request batch operation.
+    type: string
+    readOnly: true
+    maxLength: 50
+    example: ope_0YVDMDE2BMC6KBB5MX76RF6T80
   type:
     description: Type of action applied to the batch.
     type: string
@@ -21,11 +35,36 @@ properties:
       - remove
       - move
   batchId:
-    description: ID of the payout request batch.
+    description: ID of the payout request batch that the action applies to.
     type: string
     readOnly: true
     maxLength: 50
     example: prb_0YVDMDE2BMC6KBB5MX76RF6T80
+  targetBatchId:
+    description: |-
+      ID of the payout request batch that the payout requests move to.
+      This value is `null` if `type` is not `move`.
+    type:
+      - string
+      - 'null'
+    readOnly: true
+    maxLength: 50
+    example: prb_0YVDMDE2BMC6KBB5MX76RF6T81
+  startedBy:
+    description: Name of the user, API key, or application that starts the operation.
+    type: string
+    readOnly: true
+    example: John Doe
+  userId:
+    description: |-
+      ID of the user who starts the operation, or of the user that owns the API key that starts it.
+      This value is `null` if an application starts the operation.
+    type:
+      - string
+      - 'null'
+    readOnly: true
+    maxLength: 50
+    example: usr_0YVCEENYJ3D7Q9EN6BN16HA0G4
   status:
     description: |-
       Status of the operation.
@@ -34,3 +73,37 @@ properties:
     readOnly: true
     enum:
       - completed
+  total:
+    description: |-
+      Number of payout requests that the operation covers.
+      This value is the sum of `applied`, `skipped`, and `unchanged`.
+    type: integer
+    readOnly: true
+    minimum: 0
+    example: 1000
+  applied:
+    description: Number of payout requests that the action applies to.
+    type: integer
+    readOnly: true
+    minimum: 0
+    example: 988
+  skipped:
+    description: Number of payout requests that do not qualify for the action.
+    type: integer
+    readOnly: true
+    minimum: 0
+    example: 12
+  unchanged:
+    description: Number of payout requests that are unchanged.
+    type: integer
+    readOnly: true
+    minimum: 0
+    example: 0
+  createdTime:
+    description: Date and time when the operation is created.
+    $ref: ./CreatedTime.yaml
+  updatedTime:
+    description: Date and time when the operation is last updated.
+    $ref: ./UpdatedTime.yaml
+  _links:
+    $ref: ./SelfLink.yaml
