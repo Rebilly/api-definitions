@@ -43,15 +43,17 @@ allOf:
           minAmount:
             type: number
             minimum: 0
+            default: 1
             description: |-
-              Smallest deposit amount, in the currency of the checkout widget.
-              A smaller deposit is declined.
+              Smallest credited amount, in the transaction currency.
+              The credited amount is the deposit amount that Fyntra reports, converted to the transaction currency.
+              If the credited amount is smaller, the deposit is declined.
               If this value is omitted, the minimum is `1`.
               If this value is `0`, no minimum applies.
           maxAmount:
             type: number
             minimum: 0
             description: |-
-              Largest deposit amount, in the currency of the checkout widget.
-              A larger deposit is declined.
+              Largest credited amount, in the transaction currency.
+              If the credited amount is larger, the deposit is declined.
               If this value is omitted or `0`, no maximum applies.
