@@ -10,14 +10,15 @@ function validate() {
     })
 
     const availableMethods = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
-    for (const [path, pathRef] of Object.entries(definitionRoot.paths)) {
+    const pathItems = {...definitionRoot.paths, ...(definitionRoot.webhooks || {})};
+    for (const [path, pathRef] of Object.entries(pathItems)) {
       const pathDefinition = resolve(pathRef).node;
       availableMethods.forEach((method) => {
         if (!(method in pathDefinition)) {
           return;
         }
 
-        const operation = pathDefinition[method];
+        const operation = resolve(pathDefinition[method]).node;
         if (!('tags' in operation)) {
           return;
         }

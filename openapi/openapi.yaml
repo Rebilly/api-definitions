@@ -52,8 +52,8 @@ components:
       bearerFormat: JWT
     ApplicationJWT:
       description: |-
-        Applications in the Rebilly App Store can create a JSON Web Token (JWT) by fetching an user's instance.
-        For more information, see Retrieve an application instance.
+        Applications in the Rebilly App Store authenticate with a JSON Web Token (JWT) issued to the application instance.
+        New application tokens are no longer issued.
 
         Usage format: `Bearer <JWT>`.
       type: http
@@ -125,15 +125,9 @@ tags:
       For information on how to create and manage API keys, see [API keys](https://www.rebilly.com/docs/dev-docs/api-keys/).
   - name: Application owners
     description: |-
-      Use application owner operations to register applications to the Rebilly App Store,
-      and manage application instances.
-      An application owner is a person or organization that submits an app to the Rebilly App Store.
-  - name: Application users
-    description: |-
-      Use application user operations to browse available apps in the Rebilly App Store,
-      and to manage installed application instances in your organization.
-      An application user is a person or organization that uses an app that is installed from the Rebilly App Store.
-      For more information, see [Install or uninstall an app](https://www.rebilly.com/docs/dev-docs/install-an-app/).
+      Webhooks for application owners notified the owner when an organization enabled or disabled an application instance.
+      These deprecated webhooks are no longer sent.
+      An application owner is a person or organization that submits an application to the Rebilly App Store.
   - name: Balance transactions
     description: |-
       Use these operations to view and manage balance transactions.
@@ -883,18 +877,6 @@ paths:
     $ref: ./paths/files@{id}.yaml
   '/files/{id}/download':
     $ref: ./paths/files@{id}@download.yaml
-  '/application-instances/{applicationId}':
-    $ref: ./paths/application-instances@{applicationId}.yaml
-  '/application-instances/{applicationId}/configuration':
-    $ref: ./paths/application-instances@{applicationId}@configuration.yaml
-  '/applications':
-    $ref: ./paths/applications.yaml
-  '/applications/{id}':
-    $ref: ./paths/applications@{id}.yaml
-  '/applications/{id}/instances':
-    $ref: ./paths/applications@{id}@instances.yaml
-  '/applications/{id}/instances/{organizationId}':
-    $ref: ./paths/applications@{id}@instances@{organizationId}.yaml
   /invoices:
     $ref: ./paths/invoices.yaml
   '/invoices/{id}':
