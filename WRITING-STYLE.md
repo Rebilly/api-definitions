@@ -883,6 +883,9 @@ Avoid using [possessive apostrophes](#possessive-apostrophes) for inanimate obje
 ### Parameters
 
 Parameter descriptions are noun phrases that describe what the value is, for every `in` value.
+The exception is a query parameter that is used to filter a collection by the values of one property, such as `sourceTypes[]`.
+Start its description with `Filter by`, such as "Filter by reward source types."
+The `filter` parameter that takes a filter expression keeps "Criteria for filtering collection items."
 
 - Examples: "ID of the transaction.", "Date and time when the coupon expires.", "Criteria for filtering collection items.", "Maximum number of items to return."
 - Avoid starting parameter descriptions with articles `The`, `A`, or `An`.
@@ -892,7 +895,7 @@ Parameter examples:
 ```yaml
   playerIds:
     type: array
-    description: IDs of the players to return.
+    description: Filter by player IDs.
     items:
       type: string
 ```
