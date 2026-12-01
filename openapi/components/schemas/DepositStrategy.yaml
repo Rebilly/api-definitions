@@ -166,7 +166,8 @@ properties:
       A `null` value means deposits created from this strategy credit the cash balance.
       Setting a `coinPricing` object requires the Replay add-on.
       For `volume`, every configured deposit amount must match a bracket,
-      and the last bracket has a `null` `maxAmount` when `customAmount` has a value or `adjustBaseToLastDeposit` is `true`.
+      and the `minimum` and `maximum` of `customAmount` must match a bracket.
+      The last bracket has a `null` `maxAmount` when `adjustBaseToLastDeposit` is `true`.
     oneOf:
       - $ref: ./CoinPricing.yaml
       - type: 'null'
