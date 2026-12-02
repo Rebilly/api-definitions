@@ -45,7 +45,13 @@ properties:
     maxLength: 50
     example: in_0YVF9605RKC62BP14NE2R7V2XT
   status:
-    description: Status of the order.
+    description: |-
+      Status of the order.
+      An order starts in the `pending` status.
+      If `autopay` is `true`, the order becomes `active` when the activation invoice is paid and the `startTime` is exceeded.
+      For a free trial that is followed by recurring billing,
+      the activation invoice is paid when a `setup` or `authorize` transaction for the activation invoice is approved.
+      If `autopay` is `false`, the order becomes `active` when `startTime` is exceeded.
     type: string
     readOnly: true
     enum:
@@ -224,6 +230,7 @@ properties:
       Date and time when the subscription starts.
       If this value is `null`, the current time is used.
       This value cannot be more than one service period in the past.
+      The order becomes `active` when this time is exceeded and, if `autopay` is `true`, the activation invoice is paid.
     type:
       - 'string'
       - 'null'

@@ -132,7 +132,11 @@ properties:
   status:
     description: |-
       Status of the subscription service.
-      A subscription starts in the `pending` status, and becomes `active` when the service period begins.
+      A subscription starts in the `pending` status.
+      If `autopay` is `true`, the subscription becomes `active` when the initial invoice is paid and the `startTime` is exceeded.
+      For a free trial that is followed by recurring billing,
+      the initial invoice is paid when the payment instrument is verified for the initial invoice.
+      If `autopay` is `false`, the subscription becomes `active` when the `startTime` is exceeded.
     type: string
     readOnly: true
     enum:
@@ -201,6 +205,7 @@ properties:
       Date and time when the subscription starts.
       If this value is `null`, the current time is used.
       This value cannot be more than one service period in the past.
+      The subscription becomes `active` when this time is exceeded and, if `autopay` is `true`, the initial invoice is paid.
     type:
       - 'string'
       - 'null'
