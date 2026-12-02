@@ -148,6 +148,45 @@ properties:
             format: date-time
             readOnly: true
             description: Date and time when the automatic readiness job last completed successfully for this website.
+      cashier:
+        x-internal: true
+        type: object
+        description: Cashier settings for the website.
+        properties:
+          minimumWithdrawalAmount:
+            type: number
+            format: double
+            exclusiveMinimum: 0
+            exclusiveMaximum: 9999999
+            default: 50
+            description: |-
+              Minimum amount of a withdrawal request in the cashier.
+              This amount applies to each currency that has no entry in `minimumWithdrawalAmountOverrides`.
+              If this amount has more decimal places than are allowed for the currency, the amount is rounded up.
+              For example, 50.5 is rounded up to 51 for JPY.
+            example: 50
+          minimumWithdrawalAmountOverrides:
+            type: array
+            description: |-
+              Minimum withdrawal amounts for specific currencies.
+              The array contains no more than one entry for each currency.
+            items:
+              type: object
+              required:
+                - currency
+                - amount
+              properties:
+                currency:
+                  $ref: ./CurrencyCode.yaml
+                amount:
+                  type: number
+                  format: double
+                  exclusiveMinimum: 0
+                  exclusiveMaximum: 9999999
+                  description: |-
+                    Minimum amount of a withdrawal in `currency`.
+                    The number of decimal places cannot exceed the number defined for the currency.
+                  example: 40
   logoId:
     type:
       - 'string'

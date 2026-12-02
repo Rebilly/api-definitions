@@ -14,6 +14,7 @@ required:
   - depositMethods
   - payoutMethods
   - coinPricing
+  - minimumWithdrawalAmount
 properties:
   id:
     type: string
@@ -150,6 +151,15 @@ properties:
     oneOf:
       - $ref: ./CoinPricing.yaml
       - type: 'null'
+  minimumWithdrawalAmount:
+    type: number
+    format: double
+    exclusiveMinimum: 0
+    readOnly: true
+    description: |-
+      Minimum amount of a withdrawal request, in the currency of the cashier.
+      This value is set in the cashier settings of the website.
+    example: 50.00
   lastDepositRequestId:
     type: string
     description: ID of the last deposit request that is made for this cashier.
