@@ -45,6 +45,32 @@ properties:
       hostname-taken: The domain is already set up on a content delivery network (CDN), for example as a media domain in the other environment, live or sandbox.
       cname-missing: The CNAME record of the verified domain no longer points to the media host.
     readOnly: true
+  verificationRecord:
+    description: |-
+      DNS record that proves the organization controls the domain.
+      Add this record to the DNS of the domain.
+      This value is `null` if the domain is verified.
+    type:
+      - object
+      - 'null'
+    required:
+      - type
+      - name
+      - value
+    properties:
+      type:
+        description: Type of the DNS record.
+        type: string
+        const: TXT
+      name:
+        description: Name of the DNS record, including the domain.
+        type: string
+        example: _rebilly-challenge.pay.acme.com
+      value:
+        description: Value of the DNS record.
+        type: string
+        example: rebilly-verification=a3a08166582eb2152038df664bba90ee
+    readOnly: true
   createdTime:
     $ref: CreatedTime.yaml
   updatedTime:
