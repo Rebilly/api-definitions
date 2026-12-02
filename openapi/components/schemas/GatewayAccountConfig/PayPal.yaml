@@ -70,11 +70,9 @@ allOf:
             type: boolean
             default: false
             description: |-
-              Specifies if transactions are processed with the PayPal Orders API v2 instead of the PayPal Express Checkout API.
+              Specifies if transactions are processed with the PayPal Orders API v2, without PayPal billing agreements.
               To use this setting, the gateway account must be connected to a PayPal merchant account.
               The customer approves each payment on PayPal,
               so merchant-initiated transactions such as subscription renewals are declined.
-              If the merchant account is connected with PayPal REST API permissions,
-              transactions are processed with the Orders API regardless of this setting.
-              A transaction that is started with one API cannot be completed with the other.
+              Some transactions that are started before this setting is changed cannot be completed after the change.
               Change this setting only when no transaction of the gateway account is waiting for approval or capture.
