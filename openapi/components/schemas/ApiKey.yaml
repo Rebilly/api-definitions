@@ -34,6 +34,13 @@ properties:
       These permissions are accepted only when the API key or JWT that authenticates the request has them with no organization limit.
     $ref: ./Acl.yaml
   allowedIps:
+    description: |-
+      List of IP addresses that are permitted access.
+      Private subnets are prohibited.
+      To remove restrictions, set this value to `null`.
+      If the API key that authenticates the request has `allowedIps`,
+      and this value is `null`, empty, or omitted, or it includes an address that is not in the `allowedIps` of that API key, a `422` error is returned.
+      This rule does not apply to publishable keys.
     $ref: ./AllowedIps.yaml
   lastUsedTime:
     description: |-
@@ -55,9 +62,12 @@ properties:
     description: |-
       Date and time when the API key expires.
       From this time, a request that uses the API key gets a `401` response.
-      If this value is not in the future, a validation error is returned.
+      If this value is not in the future, a `422` error is returned.
       To remove the expiration, set this property to `null`.
       If an update request omits this property, the expiration time is not changed.
+      If the API key that authenticates the request has an `expirationTime`,
+      and this value is `null` or later than the `expirationTime` of that API key, a `422` error is returned.
+      This rule does not apply to publishable keys.
       This value is `null` if the API key does not expire.
     type: ['string', 'null']
     format: date-time

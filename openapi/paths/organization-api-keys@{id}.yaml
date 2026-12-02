@@ -38,6 +38,8 @@ put:
     Changes to `description` apply to every organization that the API key has access to.
     If the API key has access to another organization,
     and the request changes `allowedIps` or `expirationTime`, a `422` error is returned.
+    If an API key authenticates the request,
+    and the request changes `allowedIps` or `expirationTime` to a value outside the limits of that API key, a `422` error is returned.
 
     The API key continues to be owned by the same member, and its `type` does not change.
     This operation does not create API keys.

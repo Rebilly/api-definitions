@@ -41,7 +41,12 @@ put:
   summary: Upsert an API key
   operationId: PutApiKey
   x-sdk-operation-name: update
-  description: Create or update (upsert) API key with a specified ID.
+  description: |-
+    Create or update (upsert) API key with a specified ID.
+    If the specified API key has permissions in an organization,
+    the API key that authenticates the request must have the `PutApiKey` permission in that organization.
+    If the authenticating API key does not have this permission, a `404` error is returned.
+    Permissions with no organization limit apply in each organization of the owner of the specified API key.
   responses:
     '200':
       description: API key updated.
@@ -93,7 +98,12 @@ delete:
   summary: Delete API key
   operationId: DeleteApiKey
   x-sdk-operation-name: delete
-  description: Deletes an API key with a specified ID.
+  description: |-
+    Deletes an API key with a specified ID.
+    If the specified API key has permissions in an organization,
+    the API key that authenticates the request must have the `DeleteApiKey` permission in that organization.
+    If the authenticating API key does not have this permission, a `404` error is returned.
+    Permissions with no organization limit apply in each organization of the owner of the specified API key.
   responses:
     '204':
       description: API key deleted.
