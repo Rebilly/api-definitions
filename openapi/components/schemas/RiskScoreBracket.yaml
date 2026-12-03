@@ -8,6 +8,7 @@ properties:
     description: |-
       Risk factor values range with corresponding risk score increment value.
       The first matched bracket is applied.
+      Each bracket requires `start`, `end`, or both to be an integer.
     type: array
     minItems: 1
     items:
@@ -16,13 +17,13 @@ properties:
         - value
       properties:
         start:
-          description: Minimal risk factor value when condition is applied.
+          description: Minimum risk factor value when the condition is applied.
           type:
             - 'integer'
             - 'null'
           minimum: 0
         end:
-          description: Maximal risk factor value when condition is applied.
+          description: Maximum risk factor value when the condition is applied.
           type:
             - 'integer'
             - 'null'
@@ -30,13 +31,3 @@ properties:
         value:
           type: integer
           description: Value added to the risk score of the transaction.
-      oneOf:
-        - required: [ 'start' ]
-          properties:
-            end:
-              not: {} # Enforces ONLY start
-        - required: [ 'end' ]
-          properties:
-            start:
-              not: {} # Enforces ONLY end
-        - required: [ 'start', 'end' ] # Enforces BOTH start and end
