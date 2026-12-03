@@ -247,7 +247,11 @@ properties:
     format: date-time
     readOnly: true
   dueTime:
-    description: Date and time when the invoice is due for payment.
+    description: |-
+      Date and time when the invoice is due for payment.
+      If the specified value is earlier than `issuedTime` and differs from the current value, the due date and time are set to `issuedTime`.
+      When the invoice is issued, scheduled for issuance, or reissued, the due date and time are set to `issuedTime` if they are earlier than the new `issuedTime`.
+      This adjustment applies even if the specified value is unchanged.
     type: string
     x-sortable: true
     format: date-time
