@@ -46,6 +46,15 @@ properties:
           format: double
           example: 5.125
         usageLimits:
+          description: |-
+            Usage limits of the item.
+            The `trialLimit` value is ignored.
+            The item has the trial limit of the subscription item with the same plan.
+            If there is no subscription item with the same plan,
+            the item has the lowest trial limit of the metered subscription items with the same product.
+            Items with a plan that is in `items` are excluded.
+            If there are no such items,
+            the item has the lowest trial limit of all metered subscription items with the same product.
           oneOf:
             - $ref: ../../schemas/UsageLimits.yaml
             - type: 'null'
@@ -68,8 +77,9 @@ properties:
   autopay:
     description: |-
       Specifies if payment attempts for the related subscription are made automatically.
-      If autopay is enabled, the payment is retrieved from the customer on the renewal date using the payment instrument that is set at `paymentInstrumentId`,
-      or the default payment instrument on the subscription.
+      If `autopay` is `true`,
+      the payment is retrieved from the customer on the renewal date using the payment instrument that is set at `paymentInstrumentId`.
+      If `paymentInstrumentId` is not set, the default payment instrument on the subscription is used.
     type: boolean
     default: false
     example: true
