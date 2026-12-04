@@ -45,15 +45,23 @@ allOf:
             minimum: 0
             default: 1
             description: |-
-              Smallest credited amount, in the transaction currency.
-              The credited amount is the deposit amount that Fyntra reports, converted to the transaction currency.
-              If the credited amount is smaller, the deposit is declined.
+              Minimum credited amount, in the currency in `checkoutCurrency`.
+              The credited amount is the deposit amount that is reported by Fyntra.
+              To compare the credited amount with this value, the credited amount is converted to USD.
+              1 USD is counted as 1 unit of the currency in `checkoutCurrency`.
+              If the credited amount is less than this value, the deposit is declined.
               If this value is omitted, the minimum is `1`.
               If this value is `0`, no minimum applies.
           maxAmount:
             type: number
             minimum: 0
             description: |-
-              Largest credited amount, in the transaction currency.
-              If the credited amount is larger, the deposit is declined.
+              Maximum credited amount, in the currency in `checkoutCurrency`.
+              If the credited amount is more than this value, the deposit is declined.
               If this value is omitted or `0`, no maximum applies.
+          tolerancePercentage:
+            $ref: ../AmountAdjustmentTolerance.yaml
+            description: |-
+              Maximum percentage by which the credited amount is allowed to be less than the transaction amount.
+              If the credited amount is less than the transaction amount by more than this percentage, the deposit is declined.
+              If this value is omitted, the credited amount is not compared to the transaction amount.
