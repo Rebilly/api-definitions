@@ -1,6 +1,5 @@
 description: Details specific to the payout request or allocation change that triggered the webhook.
 type: object
-additionalProperties: false
 properties:
   previousStatus:
     description: Resource status before the change.
@@ -64,6 +63,7 @@ properties:
     type: string
     maxLength: 50
   replayTransferId:
+    x-internal: true
     description: |-
       ID of the transfer that reserves the payout funds.
       This value is `null` if no transfer exists.
