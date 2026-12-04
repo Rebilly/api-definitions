@@ -107,7 +107,6 @@ properties:
     required:
       - minimum
       - multipleOf
-      - maximum
     properties:
       minimum:
         description: Minimum custom amount.
@@ -120,19 +119,23 @@ properties:
           Multiple that is used to calculate valid custom amounts.
           `multipleOf` must have no more than 4 decimal places.
 
-          For example, if `minimum` is 5.30 and `multipleOf` is 0.50, the valid custom amounts are 5.50, 6.00, 6.50, 7.00, and so on.
-          The last valid amount is the largest multiple of `multipleOf` that does not exceed `maximum`.
+          A valid custom amount is a positive integer multiple of `multipleOf`, from `minimum` to `maximum`.
+          If `maximum` is `null` or omitted, 9999999 is used instead.
 
-          A valid custom amount must be equal to X * `multipleOf`, where X is any positive integer,
-          and must be from `minimum` to `maximum`.
+          For example, if `minimum` is 5.30 and `multipleOf` is 0.50,
+          the valid custom amounts start at 5.50 and increase in increments of 0.50.
+          The last valid amount is the largest multiple of `multipleOf` that does not exceed `maximum`.
         type: number
         format: double
         exclusiveMinimum: 0
       maximum:
         description: |-
           Maximum custom amount.
+          To allow custom amounts with no maximum, set this value to `null` or omit this property.
           The range from `minimum` to `maximum` must include at least one multiple of `multipleOf`.
-        type: number
+        type:
+          - 'number'
+          - 'null'
         format: double
         exclusiveMinimum: 0
         maximum: 9999999
@@ -168,6 +171,7 @@ properties:
       For `volume`, every configured deposit amount must match a bracket,
       and the `minimum` and `maximum` of `customAmount` must match a bracket.
       The last bracket has a `null` `maxAmount` when `adjustBaseToLastDeposit` is `true`.
+      If the `maximum` of `customAmount` is `null`, the last bracket has a `null` `maxAmount`.
     oneOf:
       - $ref: ./CoinPricing.yaml
       - type: 'null'
