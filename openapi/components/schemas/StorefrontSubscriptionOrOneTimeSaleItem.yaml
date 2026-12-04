@@ -8,10 +8,14 @@ properties:
     readOnly: true
     maxLength: 50
   planId:
-    description: ID of the plan.
+    description: |-
+      ID of the plan.
+      This value is `null` when the item has no plan.
     deprecated: true
     x-basic: true
-    type: string
+    type:
+      - string
+      - 'null'
     maxLength: 50
     example: plan_0YV7DENSVGDBW9S71XZNNYYQ0X
   quantity:
@@ -27,9 +31,14 @@ properties:
     format: double
     example: 5.125
   plan:
+    description: |-
+      Details of the plan.
+      This value is `null` when the item has no plan.
     oneOf:
-      - $ref: ./OriginalPlan.yaml
-      - $ref: ./FlexiblePlan.yaml
+      - oneOf:
+          - $ref: ./OriginalPlan.yaml
+          - $ref: ./FlexiblePlan.yaml
+      - type: 'null'
   usageLimits:
     oneOf:
       - $ref: ./UsageLimits.yaml

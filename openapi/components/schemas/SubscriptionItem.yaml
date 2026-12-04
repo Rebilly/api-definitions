@@ -70,16 +70,24 @@ properties:
     readOnly: true
     x-sortable: true
   productId:
-    type: string
-    description: ID of the related product.
+    type:
+      - string
+      - 'null'
+    description: |-
+      ID of the related product.
+      This value is `null` when the item has no plan.
     maxLength: 50
     example: prod_0YV7DES3WPC5J8JD8QTVNZBZNZ
     readOnly: true
   plan:
-    description: Details of the plan.
+    description: |-
+      Details of the plan.
+      This value is `null` when the item has no plan.
     oneOf:
-      - $ref: ./OriginalPlan.yaml
-      - $ref: ./FlexiblePlan.yaml
+      - oneOf:
+          - $ref: ./OriginalPlan.yaml
+          - $ref: ./FlexiblePlan.yaml
+      - type: 'null'
   quantity:
     description: Number of product units in the specified plan.
     type: integer
