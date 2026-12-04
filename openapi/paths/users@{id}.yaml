@@ -41,7 +41,12 @@ put:
   summary: Upsert a user
   operationId: PutUser
   x-sdk-operation-name: update
-  description: Creates or updates (upserts) a user with a specified ID.
+  description: |-
+    Creates or updates (upserts) a user with a specified ID.
+
+    Only the user and Rebilly admins can update the profile of the user.
+    For any other caller, attempts to update `firstName`, `lastName`, `businessPhone`, `mobilePhone`, or `country` return a `409 Conflict` error.
+    Changes to `preferences` from any other caller are ignored.
   requestBody:
     $ref: ../components/requestBodies/User.yaml
   responses:
@@ -75,6 +80,8 @@ put:
       $ref: ../components/responses/Forbidden.yaml
     '404':
       $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml
     '422':
       $ref: ../components/responses/ValidationError.yaml
     '429':

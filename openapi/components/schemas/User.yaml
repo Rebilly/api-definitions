@@ -140,5 +140,14 @@ properties:
       This field is included only in [Retrieve a user](https://www.rebilly.com/catalog/all/users/getuser) responses when MFA reset is available for the organization.
       The caller must be an organization owner, a user with full access, or a Rebilly admin.
       This field is omitted when the caller retrieves their own user, when the user is Rebilly staff, or when the caller authenticates with an API key.
+  canChangeProfile:
+    x-internal: true
+    type: boolean
+    readOnly: true
+    description: |-
+      Specifies if the caller can update the profile of the user.
+      Only the user and Rebilly admins can update the profile.
+      If this value is `false`, attempts to update `firstName`, `lastName`, `businessPhone`, `mobilePhone`, or `country` return a `409 Conflict` error.
+      If this value is `false`, changes to `preferences` are ignored.
   _links:
     $ref: ./SelfLink.yaml
