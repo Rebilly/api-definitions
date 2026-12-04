@@ -1,0 +1,60 @@
+type: object
+description: Recent approved payments on a gateway account that do not match a change to the settings of the gateway account.
+required:
+  - checkedPayments
+  - unmatchedPayments
+  - reasons
+properties:
+  checkedPayments:
+    description: Number of approved sales and authorizations that are tested, up to the last 500 on the gateway account in the last 30 days.
+    type: integer
+    example: 500
+  unmatchedPayments:
+    description: |-
+      Number of tested payments that match the current settings and do not match the new settings.
+      A payment that does not match two settings is counted once.
+    type: integer
+    example: 352
+  reasons:
+    description: |-
+      Settings that the tested payments do not match, with the number of payments for each setting.
+      A payment that does not match two settings is counted for each setting.
+      If every tested payment matches the new settings, this array is empty.
+    type: array
+    items:
+      type: object
+      required:
+        - type
+        - value
+        - payments
+        - exampleTransactionId
+      properties:
+        type:
+          description: Setting that the payments do not match.
+          type: string
+          enum:
+            - payment-card-scheme
+            - currency
+            - payment-method
+            - digital-wallet
+            - additional-filters
+          x-enumDescriptions:
+            payment-card-scheme: Payment card brand that is removed from `paymentCardSchemes`.
+            currency: Currency that is removed from `acceptedCurrencies`.
+            payment-method: Payment method that is changed in `method`.
+            digital-wallet: Digital wallet that is turned off in `digitalWallets`.
+            additional-filters: New value of `additionalFilters` that the payments do not meet.
+          example: payment-card-scheme
+        value:
+          description: |-
+            Payment card brand, currency, payment method, or digital wallet of the payments.
+            If `type` is `additional-filters`, this value is the new value of `additionalFilters`.
+          type: string
+          example: American Express
+        payments:
+          description: Number of tested payments that do not match the setting.
+          type: integer
+          example: 40
+        exampleTransactionId:
+          description: ID of the newest tested payment that does not match the setting.
+          $ref: ./TransactionId.yaml

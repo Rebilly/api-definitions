@@ -1,0 +1,55 @@
+parameters:
+  - $ref: ../components/parameters/resourceId.yaml
+post:
+  x-products:
+    - Users
+  tags:
+    - Gateway accounts
+  summary: Check a gateway account change
+  operationId: PostGatewayAccountCheckChanges
+  x-sdk-operation-name: checkChanges
+  description: |-
+    Checks which recent payments on a gateway account do not match a change to the settings of the gateway account.
+    The request body is the same as for the [Update a gateway account](https://www.rebilly.com/catalog/all/gateway-accounts/patchgatewayaccount) operation.
+    The gateway account is not updated.
+
+    The last 500 approved sales and authorizations on the gateway account in the last 30 days are tested against the new values of `paymentCardSchemes`, `acceptedCurrencies`, `method`, `digitalWallets`, and `additionalFilters`.
+    If a payment matches the current values and does not match the new values, the payment is counted in `unmatchedPayments`.
+    The status and downtime of the gateway account are not tested.
+    If the new value of `additionalFilters` is not a valid filter, a `422` error is returned.
+    If `additionalFilters` changes and a payment refers to a resource that no longer exists, such as a billing address,
+    the payment is not tested and is not counted in `checkedPayments`.
+    If every approved sale and authorization refers to a resource that no longer exists, an error is returned.
+
+    If the change retains `method` and `additionalFilters`,
+    and removes no value from `paymentCardSchemes`, `acceptedCurrencies`, or `digitalWallets`,
+    no payment can stop matching, so no payment is tested and `checkedPayments` is `0`.
+
+    Changes to `paymentCardSchemes`, `acceptedCurrencies`, `method`, `digitalWallets`, and `additionalFilters` do not affect refunds and voids.
+    Refunds and voids of a payment are processed on the gateway account of the payment, while that gateway account is active.
+
+    Requires the `PostGatewayAccountCheckChanges` and `PatchGatewayAccount` permissions.
+  requestBody:
+    $ref: ../components/requestBodies/GatewayAccount.yaml
+  responses:
+    '200':
+      description: Gateway account change checked.
+      headers:
+        Rate-Limit-Limit:
+          $ref: ../components/headers/Rate-Limit-Limit.yaml
+        Rate-Limit-Remaining:
+          $ref: ../components/headers/Rate-Limit-Remaining.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/GatewayAccountChangeCheck.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '422':
+      $ref: ../components/responses/ValidationError.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
