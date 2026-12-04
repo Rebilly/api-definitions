@@ -46,6 +46,7 @@ patch:
   description: |-
     Partially updates a payout request batch with a specified ID.
     Use this operation to update the name, description, and allocation order.
+    If an operation is `in-progress` on the batch, a `409` error is returned for a change to the allocation order.
   requestBody:
     $ref: ../components/requestBodies/PatchPayoutRequestBatch.yaml
   responses:
@@ -66,6 +67,12 @@ patch:
       $ref: ../components/responses/Forbidden.yaml
     '404':
       $ref: ../components/responses/NotFound.yaml
+    '409':
+      description: Operation in progress on the payout request batch.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/ProblemTypes/Conflict.yaml
     '422':
       $ref: ../components/responses/ValidationError.yaml
     '429':
@@ -85,6 +92,7 @@ delete:
     Deletes a payout request batch with a specified ID and clears the `batchId` field from every payout request in the batch.
     This operation preserves every payout request, status, and blocked state.
     This operation is atomic. It clears all `batchId` fields or leaves them all unchanged.
+    If an operation is `in-progress` on the batch, a `409` error is returned.
   responses:
     '204':
       description: Payout request batch deleted.
@@ -99,6 +107,12 @@ delete:
       $ref: ../components/responses/Forbidden.yaml
     '404':
       $ref: ../components/responses/NotFound.yaml
+    '409':
+      description: Operation in progress on the payout request batch.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/ProblemTypes/Conflict.yaml
     '429':
       $ref: ../components/responses/TooManyRequests.yaml
 

@@ -12,6 +12,7 @@ get:
   description: |-
     Retrieves a list of stored payout request batch operations, newest first.
     To list the operations for one batch, filter by `batchId`.
+    To list the operations that one user starts, filter by `userId`.
   parameters:
     - $ref: ../components/parameters/collectionLimit.yaml
     - $ref: ../components/parameters/collectionOffset.yaml
@@ -82,6 +83,7 @@ post:
     For `approve`, the action does not apply to a payout request in the `pending` status, or to a payout request in the `ready` status that is blocked.
     For `approve`, `block`, and `unblock`, every other payout request is counted as unchanged if the action does not change it.
     For `auto-allocate`, the action does not apply to a payout request that does not qualify for it.
+    If a payout request has a final status or no remaining amount to allocate, the payout request is counted as unchanged.
 
     For `process`, the operation queues each pending allocation of the batch that qualifies for processing.
     The action does not apply to an allocation that is no longer `pending`,
@@ -92,14 +94,19 @@ post:
     Allocations that are sent for processing before the failure remain `queued`,
     and the allocations that are not sent for processing return to `pending`.
 
-    The operation completes before the response returns.
+    For `auto-allocate`, a response is returned before funds are allocated to any payout request.
+    The response contains the operation with a status of `in-progress`.
+    To track changes to the counts of the operation, use the [Retrieve a payout request batch operation](https://www.rebilly.com/catalog/all/transactions/getpayoutrequestbatchoperation) operation.
+    All other operations are completed before a response is returned.
+
+    If the status of an operation on the batch is `in-progress`, a `409` error is returned for any request to perform another operation on that batch.
+    If a request to move payout requests to that batch is made, a `409` error is returned.
+    For `approve`, `process`, and `auto-allocate`, if the batch contains no payout requests, a `422` error is returned.
     If the batch does not exist, a `422` error is returned.
 
-    The operation is stored if `type` is `approve`, `block`, `unblock`, `process`, `add`, `remove`, or `move`.
-    For these types, the `201` response contains the stored operation.
+    The `201` response contains the stored operation.
     To list the payout requests, or allocations for `process`, that the action does not apply to, with the reason for each,
     use the [Retrieve payout request batch operation items](https://www.rebilly.com/catalog/all/transactions/getpayoutrequestbatchoperationitemcollection) operation.
-    The `auto-allocate` operation is not stored, and the response is a `200`.
     If the request fails, no operation is stored.
   requestBody:
     required: true
@@ -109,17 +116,6 @@ post:
         schema:
           $ref: ../components/schemas/PayoutRequestBatchOperationRequest.yaml
   responses:
-    '200':
-      description: Batch operation completed.
-      headers:
-        Rate-Limit-Limit:
-          $ref: ../components/headers/Rate-Limit-Limit.yaml
-        Rate-Limit-Remaining:
-          $ref: ../components/headers/Rate-Limit-Remaining.yaml
-      content:
-        application/json:
-          schema:
-            $ref: ../components/schemas/PayoutRequestBatchOperationResult.yaml
     '201':
       description: Batch operation created.
       headers:
@@ -144,7 +140,9 @@ post:
     '403':
       $ref: ../components/responses/Forbidden.yaml
     '409':
-      description: Batch limit reached or would be exceeded by the request, a specified payout request is already associated with another batch, or a specified payout request is not associated with this batch.
+      description: |-
+        Batch limit reached or would be exceeded by the request, a specified payout request is already associated with another batch, or a specified payout request is not associated with this batch.
+        If an operation is `in-progress` on the batch, a `409` error is returned.
       content:
         application/json:
           schema:

@@ -68,15 +68,18 @@ properties:
   status:
     description: |-
       Status of the operation.
-      The operation completes before the response returns, so the status is always `completed`.
+      The status of an `auto-allocate` operation is `in-progress` until an outcome is recorded for every payout request.
+      The counts are updated as each outcome is recorded.
+      All other operations are completed before a response is returned and have a status of `completed`.
     type: string
     readOnly: true
     enum:
+      - in-progress
       - completed
   total:
     description: |-
       Number of payout requests, or allocations for `process`, that are included in the operation.
-      This value is the sum of `applied`, `skipped`, and `unchanged`.
+      When the status of the operation is `completed`, this value is the sum of `applied`, `skipped`, and `unchanged`.
     type: integer
     readOnly: true
     minimum: 0
