@@ -82,7 +82,9 @@ properties:
   billingAddress:
     readOnly: true
     description: Billing address object.
-    $ref: ./ContactObject.yaml
+    oneOf:
+      - $ref: ./ContactObject.yaml
+      - type: 'null'
   id:
     description: ID of the token.
     readOnly: true

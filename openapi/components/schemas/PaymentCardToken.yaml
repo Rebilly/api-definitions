@@ -37,7 +37,9 @@ properties:
         description: |-
           Encrypted CVV of the payment card.
           Use to update a payment card with a CVV stored on the client side.
-          This value is returned for client side caching if `cvv` is provided in the request.
+          If a request that creates a token includes `cvv` and sets `enableEncryptedCvv` to `true`,
+          or includes `encryptedCvv`, the response includes a new value for client side caching.
+          This value is not returned when a token is retrieved.
         type:
           - 'string'
           - 'null'
@@ -68,12 +70,21 @@ properties:
         readOnly: true
         allOf:
           - $ref: ./PaymentCardBrand.yaml
+  enableEncryptedCvv:
+    description: |-
+      Specifies if the response includes an encrypted CVV of the payment card in `paymentInstrument.encryptedCvv`.
+      If the request includes `paymentInstrument.encryptedCvv`, the response includes a new encrypted CVV regardless of this value.
+    type: boolean
+    default: false
+    writeOnly: true
   billingAddress:
     description: |-
       Billing address object.
       This value is required to perform payments.
       For payment-card updates, `billingAddress` can be ignored.
-    $ref: ./ContactObject.yaml
+    oneOf:
+      - $ref: ./ContactObject.yaml
+      - type: 'null'
   id:
     description: ID of the token.
     readOnly: true

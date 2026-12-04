@@ -14,7 +14,10 @@ get:
   operationId: GetToken
   x-sdk-operation-name: get
   x-sdk-resource: PaymentTokens
-  description: Retrieves a token with a specified ID.
+  description: |-
+    Retrieves a token with a specified ID.
+    If the request is authenticated with a publishable API key, `billingAddress` is `null`.
+    The response does not include `paymentInstrument.encryptedCvv`.
   security:
     - PublishableApiKey: []
   responses:
