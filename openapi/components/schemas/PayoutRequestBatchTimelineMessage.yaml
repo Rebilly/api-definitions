@@ -1,0 +1,40 @@
+type: object
+properties:
+  id:
+    type: string
+    description: ID of the message.
+    readOnly: true
+    maxLength: 50
+    example: tmln_0YVDMDE2BMC6KBB5MX76RF6T80
+  type:
+    type: string
+    description: Type of timeline event.
+    readOnly: true
+    enum:
+      - payout-request-batch-operation-started
+  occurredTime:
+    description: Date and time when the timeline event occurred.
+    readOnly: true
+    $ref: ./ServerTimestamp.yaml
+  triggeredBy:
+    type: string
+    description: Source that triggered this event.
+    readOnly: true
+    enum:
+      - rebilly
+      - app
+      - direct-api
+  message:
+    type: string
+    description: Human-readable message describing the timeline event.
+    readOnly: true
+  extraData:
+    readOnly: true
+    $ref: ./TimelineExtraData.yaml
+required:
+  - id
+  - type
+  - occurredTime
+  - triggeredBy
+  - message
+  - extraData
