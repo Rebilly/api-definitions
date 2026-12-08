@@ -9,11 +9,15 @@ get:
   description: |-
     Retrieves webhook tracking logs.
     Logs are sorted by creation time in descending order.
+
+    To retrieve the logs faster, use `fields` to omit `request`, `response`, `requestHeaders`, and `responseHeaders`.
+    To retrieve the full record of a specific log, use the [Retrieve a webhook tracking log](https://www.rebilly.com/catalog/all/tracking/gettrackingwebhook) operation.
   parameters:
     - $ref: ../components/parameters/collectionLimit.yaml
     - $ref: ../components/parameters/collectionOffset.yaml
     - $ref: ../components/parameters/collectionFilter.yaml
     - $ref: ../components/parameters/collectionQuery.yaml
+    - $ref: ../components/parameters/collectionFields.yaml
   responses:
     '200':
       description: Webhook tracking logs retrieved.
