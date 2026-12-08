@@ -110,7 +110,9 @@ properties:
       pending: Allocation was created and is waiting to be processed.
       queued: Allocation is queued for processing.
       processing: Allocation is being processed and a transaction is being created.
-      waiting-completion: Allocation transaction is processing asynchronously and has not yet reached a terminal state.
+      waiting-completion: |-
+        Allocation transaction may have been sent to the gateway, and the gateway has not reported a final result.
+        The `amount` of the allocation is not available for a new allocation until the transaction has a final result.
       completed: Allocation was successfully processed and the transaction was approved.
       failed: Allocation was not processed because of an error.
       canceled: Allocation was canceled before processing.
