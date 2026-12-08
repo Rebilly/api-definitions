@@ -9,7 +9,16 @@ get:
   summary: Download a file
   operationId: GetFileDownload
   x-sdk-operation-name: download
-  description: Downloads a file with a specified ID.
+  description: |-
+    Downloads a file with a specified ID.
+
+    Use this operation from a server.
+    If this operation is called from a web browser, the download fails.
+    The authentication headers of the request require a preflight request.
+    Preflight requests to the file host are refused.
+
+    To download a file in a web browser, open the `href` of the `signedLink` link in the `_links` array of the file.
+    To retrieve the file with its links, use the [Retrieve a file record](https://www.rebilly.com/catalog/all/files/getfile) operation.
   responses:
     '200':
       description: File retrieved.
