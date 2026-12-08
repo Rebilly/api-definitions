@@ -107,7 +107,9 @@ properties:
       - declined
       - returned
     x-enumDescriptions:
-      pending: Allocation was created and is waiting to be processed.
+      pending: |-
+        Allocation was created and is waiting to be processed.
+        An allocation with no transaction also returns to `pending` if it is `queued` or `processing` for more than a day.
       queued: Allocation is queued for processing.
       processing: Allocation is being processed and a transaction is being created.
       waiting-completion: |-
