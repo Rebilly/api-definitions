@@ -1,0 +1,188 @@
+type: object
+description: Organization settings.
+properties:
+  defaultTaxCalculator:
+    type: object
+    description: Tax calculation settings.
+    required:
+      - type
+    properties:
+      type:
+        type: string
+        description: Type of tax calculator.
+        enum:
+          - taxjar
+          - avalara
+          - flat
+      rate:
+        type:
+          - 'number'
+          - 'null'
+        format: float
+        description: |-
+          Rate for flat tax calculation.
+          If the organization has no `rate` and the tax calculator is changed to `flat`, a `422` error is returned.
+  billing:
+    description: Global organization settings for billing.
+    type:
+      - 'object'
+      - 'null'
+    properties:
+      pendingOrderTtl:
+        description: |-
+          Length of time, in ISO-8601 durations format, after which a pending order is automatically abandoned.
+          If this value is `null`, pending orders with no `abandonTime` are not automatically abandoned.
+        type:
+          - 'string'
+          - 'null'
+        example: P7D
+        default: null
+      orderDelinquencyPeriod:
+        description: |-
+          Length of time, in ISO-8601 durations format,
+          which is added to the due time of the order when setting the delinquency time for all related invoices.
+          When the delinquency time of an invoice passes, the order is automatically canceled.
+
+          > **Important:**
+          If the `orderDelinquencyPeriod` value is `null`,
+          the order does not change state and remains active.
+          You must explicitly configure the delinquency period to enable automatic cancellation of unpaid orders.
+        type:
+          - 'string'
+          - 'null'
+        example: P7D
+        default: null
+      subtractRecurringDiscountsFromMrr:
+        description: |-
+          Specifies if recurring discounts with a specified end date or usage limit are subtracted from order MRR in metrics calculations.
+          If this value is `true`, recurring discounts are excluded from order MRR.
+
+          > **Note:** Recurring discounts with no specified end date or usage limit are automatically subtracted from order MRR.
+        type: boolean
+        default: false
+        example: true
+      subtractOneTimeDiscountsFromMrr:
+        description: |-
+          Specifies if one-time discounts are subtracted from order MRR in metrics calculation.
+          If this value is `true`, one-time discounts are excluded from order MRR.
+        type: boolean
+        default: false
+        example: true
+  taxLocations:
+    type: array
+    description: |-
+      Additional organization addresses where a merchant may want to collect taxes using the `taxjar` tax calculator.
+
+      Available only for US-based organizations.
+    items:
+      type: object
+      required:
+        - country
+      properties:
+        address:
+          description: Street address of the tax location.
+          type:
+            - 'string'
+            - 'null'
+          maxLength: 60
+        city:
+          description: City of the tax location.
+          type:
+            - 'string'
+            - 'null'
+          maxLength: 45
+        region:
+          description: Region or state of the tax location.
+          type:
+            - 'string'
+            - 'null'
+          maxLength: 45
+        country:
+          description: Country of the tax location, in [ISO Alpha-2 code format](https://www.iso.org/obp/ui/#search/code/).
+          type: string
+          pattern: '^[A-Z]{2}$'
+        postalCode:
+          description: Postal code of the tax location.
+          type:
+            - 'string'
+            - 'null'
+          maxLength: 10
+  notifications:
+    description: Notification settings for organization access.
+    type: object
+    properties:
+      notifyOnUserAccessChanges:
+        description: Specifies if notifications are sent when users are created or updated.
+        type: boolean
+        default: false
+      notifyOnApiKeyAccessChanges:
+        description: Specifies if notifications are sent when an API key is granted access to the organization, when that access is revoked, or when the permissions of the API key are changed.
+        type: boolean
+        default: false
+      notificationEmailAddresses:
+        description: |-
+          List of email addresses to send notifications to.
+          If `notifyOnUserAccessChanges` or `notifyOnApiKeyAccessChanges` is `true`,
+          this list must contain at least one email address.
+        type: array
+        items:
+          type: string
+          format: email
+        default: [ ]
+  security:
+    type: object
+    readOnly: true
+    description: |-
+      Security settings for organization sign-in.
+      This value is read-only on the [Create an organization](https://www.rebilly.com/catalog/all/organizations/postorganization) and [Update an organization](https://www.rebilly.com/catalog/all/organizations/patchorganization) operations.
+      To change these settings, use the [Update security settings](https://www.rebilly.com/catalog/all/organizations/putsecuritysettings) operation.
+      To retrieve how many users have multi-factor authentication (MFA) set up, use the [Retrieve security settings](https://www.rebilly.com/catalog/all/organizations/getsecuritysettings) operation.
+    properties:
+      requireMfa:
+        type: boolean
+        description: Specifies if users must pass multi-factor authentication (MFA) to use this organization in the Rebilly app.
+        default: false
+  annualComplianceScreening:
+    description: |-
+      Settings for annual compliance screening of all active customers.
+      When `enabled` is `true`, a compliance screening report is generated for every active customer
+      on the configured month and day each year.
+    type: object
+    properties:
+      enabled:
+        description: Specifies if annual compliance screening is enabled for the organization.
+        type: boolean
+        default: false
+      monthDay:
+        description: |-
+          Month and day when annual compliance screening runs, in `MM-DD` format.
+          If `enabled` is `true`, this value is required.
+          This value must be a calendar date.
+          Leap days `02-29` are not allowed.
+        type:
+          - 'string'
+          - 'null'
+        pattern: '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'
+        example: '02-15'
+        default: null
+  payoutRequestAllocationOrder:
+    description: |-
+      Default order for auto-allocation of payout requests.
+      If this value is set and no allocation order is specified for a payout request batch, this value is used.
+      The order defines which payment instruments are attempted first during auto-allocation.
+      This field must contain exactly one `selected-payment-instrument`.
+      Use `payment-card` for payment cards, `alternative-payment-methods` for other alternative payment methods,
+      and `selected-payment-instrument` for the instrument the customer requests.
+      You can also use any payment method API name, such as `paypal` or `Interac-eTransfer`.
+    type:
+      - 'array'
+      - 'null'
+    items:
+      type: string
+    minItems: 2
+    maxItems: 25
+    uniqueItems: true
+    example:
+      - payment-card
+      - alternative-payment-methods
+      - selected-payment-instrument

@@ -1,0 +1,81 @@
+type: object
+description: Organization fields to update.
+properties:
+  name:
+    description: Name of the organization.
+    type: string
+    maxLength: 60
+  address:
+    description: Street address of the organization.
+    type:
+      - 'string'
+      - 'null'
+    maxLength: 60
+  address2:
+    description: Second line of the street address.
+    type:
+      - 'string'
+      - 'null'
+    maxLength: 60
+  city:
+    description: City where the organization is located.
+    type:
+      - 'string'
+      - 'null'
+    maxLength: 45
+  region:
+    description: Region or state where the organization is located.
+    type:
+      - 'string'
+      - 'null'
+    maxLength: 45
+  country:
+    description: Country where the organization is located, in [ISO Alpha-2 code format](https://www.iso.org/obp/ui/#search/code/).
+    type:
+      - 'string'
+      - 'null'
+    pattern: '^[A-Z]{2}$'
+  postalCode:
+    description: Postal code of the organization.
+    type: string
+    maxLength: 10
+  phoneNumbers:
+    $ref: ../schemas/ContactPhoneNumbers.yaml
+  emails:
+    $ref: ../schemas/ContactEmails.yaml
+  taxDescriptor:
+    description: |-
+      Tax label of the organization.
+      This information is displayed on the invoice.
+    type:
+      - 'string'
+      - 'null'
+    maxLength: 255
+  regulatorOperatorId:
+    x-internal: true
+    description: |-
+      Operator ID assigned by the gaming regulator.
+      This field is used in regulatory reports and requires the Replay add-on.
+    type:
+      - 'string'
+      - 'null'
+    minLength: 1
+    maxLength: 255
+  invoiceTimeZone:
+    description: |-
+      Time zone to display on an invoice.
+      UTC is used by default.
+    type: string
+    maxLength: 50
+    example: America/New_York
+  questionnaire:
+    $ref: ../schemas/OrganizationQuestionnaire.yaml
+  settings:
+    $ref: ../schemas/OrganizationSettings.yaml
+  taxNumbers:
+    type:
+      - 'array'
+      - 'null'
+    description: Tax numbers of the organization.
+    items:
+      $ref: ../schemas/TaxNumber.yaml
