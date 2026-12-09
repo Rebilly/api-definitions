@@ -87,18 +87,63 @@ patch:
   x-sdk-operation-name: patch
   description: |-
     Updates a subscription order cancellation with a specified ID.
-    Use this operation to update a cancellation reason and description.
+    Use this operation to update the `churnTime`, `churnTimePolicy`, `reason`, and `description` of a cancellation.
   requestBody:
     content:
       application/json:
         schema:
-          allOf:
-            - properties:
-                canceledBy:
-                  readOnly: true
-                status:
-                  readOnly: true
-            - $ref: ../components/schemas/SubscriptionCancellation.yaml
+          type: object
+          properties:
+            churnTime:
+              description: |-
+                Date and time when the subscription is deactivated.
+                If `churnTimePolicy` is set, this value is ignored.
+                If this field and `churnTimePolicy` are omitted or `null`, the current value is not updated.
+              type:
+                - 'string'
+                - 'null'
+              format: date-time
+            churnTimePolicy:
+              description: |-
+                Policy that specifies when the subscription is deactivated.
+                If this field is omitted or `null` and `churnTime` is set, the current policy is removed.
+                If this field and `churnTime` are omitted or `null`, the current value is not updated.
+              type:
+                - 'string'
+                - 'null'
+              enum:
+                - 'now'
+                - 'at-next-renewal'
+                - null
+            reason:
+              description: |-
+                Reason for the cancellation.
+                If this field is omitted or `null`, the current value is not updated.
+              type:
+                - 'string'
+                - 'null'
+              enum:
+                - did-not-use
+                - did-not-want
+                - missing-features
+                - bugs-or-problems
+                - do-not-remember
+                - risk-warning
+                - contract-expired
+                - too-expensive
+                - other
+                - billing-failure
+                - delinquency
+                - organization-deactivated
+                - null
+            description:
+              description: |-
+                Description of the cancellation reason in free form.
+                If this field is omitted or `null`, the current value is not updated.
+              type:
+                - 'string'
+                - 'null'
+              maxLength: 255
     description: Patch cancellation resource.
     required: true
   responses:
