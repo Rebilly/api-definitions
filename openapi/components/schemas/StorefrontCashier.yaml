@@ -95,9 +95,13 @@ properties:
       format: double
       minimum: 0.01
     example: [10.00, 20.00]
-    description: List of predefined deposit amounts that the customer can choose from.
+    description: |-
+      List of predefined deposit amounts that the customer can choose from.
+      An empty list means no deposit amount strategy matches the customer.
   depositCustomAmount:
-    type: object
+    type:
+      - 'object'
+      - 'null'
     required:
       - minimum
       - maximum
@@ -138,7 +142,7 @@ properties:
           fr: Montant personnalisé
     description: |-
         Custom amount restrictions.
-        If this value is not specified, custom amounts are prohibited.
+        If this value is `null`, custom amounts are prohibited.
   defaultDepositAmount:
     type:
       - 'number'
