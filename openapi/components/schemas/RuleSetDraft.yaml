@@ -10,6 +10,7 @@ properties:
   baseVersion:
     type: integer
     minimum: 0
+    default: 0
     description: |-
       Ruleset version on which the draft ruleset is based.
       Generally, a draft ruleset is cloned from an existing ruleset.
@@ -46,7 +47,9 @@ properties:
     type: string
     description: Name of the draft.
   description:
-    type: string
+    type:
+      - string
+      - 'null'
     description: Detailed description of the drafted ruleset.
   createdTime:
     $ref: ./CreatedTime.yaml
@@ -71,4 +74,3 @@ properties:
 required:
   - rules
   - name
-  - baseVersion
