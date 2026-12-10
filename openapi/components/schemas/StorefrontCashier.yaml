@@ -15,6 +15,8 @@ required:
   - payoutMethods
   - coinPricing
   - minimumWithdrawalAmount
+  - supportEmail
+  - termsUrl
 properties:
   id:
     type: string
@@ -169,6 +171,26 @@ properties:
       Minimum amount of a withdrawal request, in the currency of the cashier.
       This value is set in the cashier settings of the website.
     example: 50.00
+  supportEmail:
+    type:
+      - string
+      - 'null'
+    format: email
+    readOnly: true
+    description: |-
+      Email address that is used for the Contact support action in the cashier form.
+      This value is `null` if no email is set in the cashier settings of the website.
+    example: support@example.com
+  termsUrl:
+    type:
+      - string
+      - 'null'
+    format: uri
+    readOnly: true
+    description: |-
+      URL of the terms and conditions that players open from the cashier form.
+      This value is `null` if no URL is set in the cashier settings of the website.
+    example: https://www.example.com/terms
   lastDepositRequestId:
     type: string
     description: ID of the last deposit request that is made for this cashier.
