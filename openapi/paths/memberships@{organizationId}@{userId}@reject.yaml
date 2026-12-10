@@ -1,0 +1,40 @@
+parameters:
+  - name: organizationId
+    in: path
+    required: true
+    description: ID of the organization.
+    schema:
+      $ref: ../components/schemas/ResourceId.yaml
+  - name: userId
+    in: path
+    required: true
+    description: ID of the user.
+    schema:
+      $ref: ../components/schemas/ResourceId.yaml
+post:
+  x-internal: true
+  x-products:
+    - Users
+  tags:
+    - Users
+  summary: Reject an invitation to an organization
+  operationId: PostUserMembershipRejection
+  x-sdk-operation-name: rejectMembership
+  security:
+    - JWT: []
+  description: |-
+    Rejects an invitation of the signed-in user to an organization, and deletes the invitation.
+    For 7 days after the rejection, attempts by the organization to invite the user again return a `409` error.
+
+    Only the invited user, signed in to the Rebilly app, is permitted to reject the invitation.
+    If `userId` is not the ID of the signed-in user, or the user has no pending invitation to the organization,
+    the request returns a `404` error.
+  responses:
+    '204':
+      description: Invitation rejected.
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml

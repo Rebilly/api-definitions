@@ -1,0 +1,33 @@
+get:
+  x-internal: true
+  x-products:
+    - Users
+  tags:
+    - Users
+  summary: Retrieve pending invitations
+  operationId: GetUserMembershipCollection
+  x-sdk-operation-name: getAllMemberships
+  security:
+    - JWT: []
+  description: |-
+    Retrieves the invitations to organizations that the signed-in user has not accepted.
+    If `filter` has a value other than `status:pending`, the request returns a `400` error.
+
+    Only a user who is signed in to the Rebilly app is permitted to use this operation.
+  parameters:
+    - $ref: ../components/parameters/collectionFilter.yaml
+  responses:
+    '200':
+      description: List of pending invitations retrieved.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../components/schemas/UserMembership.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml

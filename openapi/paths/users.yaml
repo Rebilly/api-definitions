@@ -75,7 +75,20 @@ post:
   summary: Create a user
   operationId: PostUser
   x-sdk-operation-name: create
-  description: Creates a user.
+  description: |-
+    Creates a user and adds the user to the organization.
+    If a user with the specified email address exists, this operation adds the existing user to the organization.
+
+    If invitations are enabled for the organization, the user is invited to the organization,
+    and the user receives an invitation email.
+    The user has no access to the organization until the user accepts the invitation.
+    If the user does not accept the invitation within 7 days, the invitation expires.
+    If the user has not accepted the invitation, the user object contains only `id`, `firstName`, `lastName`, `email`, `status`, and `createdTime`,
+    and `status` is `pending-confirmation`.
+
+    A maximum of 3 invitation emails can be sent per organization to the same email address within a 7-day period.
+    If 3 invitation emails have already been sent within this period, a `429` error is returned.
+    If the user has rejected an invitation to the organization in the last 7 days, the request returns a `409` error.
   requestBody:
     $ref: ../components/requestBodies/User.yaml
   responses:
@@ -96,6 +109,8 @@ post:
       $ref: ../components/responses/Unauthorized.yaml
     '403':
       $ref: ../components/responses/Forbidden.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml
     '422':
       $ref: ../components/responses/ValidationError.yaml
     '429':

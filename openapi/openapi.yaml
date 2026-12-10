@@ -1241,8 +1241,14 @@ paths:
     $ref: ./paths/lists@{id}.yaml
   '/lists/{id}/{version}':
     $ref: ./paths/lists@{id}@{version}.yaml
+  /memberships:
+    $ref: ./paths/memberships.yaml
   '/memberships/{organizationId}/{userId}':
     $ref: ./paths/memberships@{organizationId}@{userId}.yaml
+  '/memberships/{organizationId}/{userId}/accept':
+    $ref: ./paths/memberships@{organizationId}@{userId}@accept.yaml
+  '/memberships/{organizationId}/{userId}/reject':
+    $ref: ./paths/memberships@{organizationId}@{userId}@reject.yaml
   /organizations:
     $ref: ./paths/organizations.yaml
   '/organizations/{id}':
@@ -1333,6 +1339,8 @@ paths:
     $ref: ./paths/users@{id}.yaml
   '/users/{id}/mfa-reset':
     $ref: ./paths/users@{id}@mfa-reset.yaml
+  '/users/{id}/resend-invitation':
+    $ref: ./paths/users@{id}@resend-invitation.yaml
   /webhooks:
     $ref: ./paths/webhooks.yaml
   /webhook-events:

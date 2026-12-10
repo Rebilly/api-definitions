@@ -1,0 +1,26 @@
+type: object
+description: Membership of the signed-in user in an organization.
+properties:
+  organizationId:
+    description: ID of the organization.
+    type: string
+    readOnly: true
+    example: org_01HXYZ7Q9EN6BN16HA0G4
+  organizationName:
+    description: Name of the organization.
+    type: string
+    readOnly: true
+    example: Acme Corp
+  status:
+    description: Status of the membership.
+    type: string
+    example: pending
+    enum:
+      - active
+      - pending
+    x-enumDescriptions:
+      active: Member of the organization.
+      pending: Invited to the organization and has not accepted the invitation.
+    readOnly: true
+  createdTime:
+    $ref: CreatedTime.yaml

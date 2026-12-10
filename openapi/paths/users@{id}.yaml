@@ -47,6 +47,8 @@ put:
     Only the user and Rebilly admins can update the profile of the user.
     For any other caller, attempts to update `firstName`, `lastName`, `businessPhone`, `mobilePhone`, or `country` return a `409 Conflict` error.
     Changes to `preferences` from any other caller are ignored.
+
+    If an attempt is made to update a user who has not accepted the invitation to the organization, a `409 Conflict` error is returned.
   requestBody:
     $ref: ../components/requestBodies/User.yaml
   responses:

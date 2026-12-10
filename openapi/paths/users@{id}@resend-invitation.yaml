@@ -1,0 +1,33 @@
+parameters:
+  - $ref: ../components/parameters/resourceId.yaml
+post:
+  x-internal: true
+  x-products:
+    - Users
+  tags:
+    - Users
+  summary: Resend an invitation to a user
+  operationId: PostUserInvitationResend
+  x-sdk-operation-name: resendInvitation
+  description: |-
+    Resends an invitation email to a user who has not accepted the invitation to the organization.
+
+    A maximum of 3 invitation emails can be sent per organization to the same email address within a 7-day period.
+    This limit includes the first invitation and each resend.
+    If the limit is reached, a `429` error is returned.
+    If the user rejected an invitation to the organization in the last 7 days, a `404` error is returned.
+
+    Only organization owners and users with the administrator role are permitted to resend an invitation.
+  responses:
+    '204':
+      description: Invitation sent.
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '403':
+      $ref: ../components/responses/Forbidden.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
