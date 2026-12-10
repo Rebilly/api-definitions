@@ -1,0 +1,778 @@
+arazzo: 1.0.1
+
+info:
+  title: Balance transactions parity
+  version: 1.0.0
+  description: >-
+    The read shapes of the balance transactions resource. `tools/parity/run.sh
+    balance-transactions` runs this file twice: once with the legacy stack, once
+    with the API Platform stack. No operation writes a balance transaction. A
+    payment makes them when it reaches a result, so each workflow makes its own
+    customer, a fee that matches that customer only, and a payment, and reads
+    the rows of that payment. In sandbox, the payment goes through a TestProcessor
+    gateway account with financial settings, and the sale and its refund give a
+    charge, a risk reserve, a sell fee and a refund row. In live, the payment
+    finds no gateway account, Rebilly declines it and no money moves, and the
+    decline gives one sell fee row. The rows are compared as the payment created
+    them: the hourly settlement and reserve release jobs change them later, and
+    the run does not wait for them. Each workflow deletes its fee at the end. The
+    rows, the customer and, in sandbox, the disabled gateway account stay.
+
+# The parity runner reads this block.
+x-parity:
+  resource: balance-transactions
+  operations:
+    - GetBalanceTransaction
+    - GetBalanceTransactionCollection
+  kinds: [collection, item]
+  # The collection documents no `fields` parameter, but the API reads it on
+  # every collection, so the runner asks for it. Balance transactions document
+  # no `expand`, no CSV response and no value list filter.
+  supports: [fields]
+  # The operations that only build the rows. Each pass makes its own records,
+  # with ids, times and gateway answers of their own, so the diff skips these
+  # steps. Their assertions still run in each pass.
+  setupOperations:
+    - GetWebsiteCollection
+    - PostCustomer
+    - PostFee
+    - DeleteFee
+    - PostGatewayAccount
+    - PutGatewayAccountFinancialSettings
+    - PostGatewayAccountDisablement
+    - PostTransaction
+    - PostTransactionRefund
+  # A row order is no contract here: the legacy stack sorts by nothing unless
+  # asked, and each pass gets other ids, so a sort by id orders the rows of one
+  # payment differently in each pass. The diff sorts the rows by type first.
+  # The in-process tests of the switch compare the order on fixed ids.
+  rowOrder: [type]
+  # Volatile fields. The two passes make their own payments, so the ids, the
+  # related transaction, the times and the links differ between the passes.
+  ignore:
+    - id
+    - parentId
+    - transactionId
+    - settlementTime
+    - releaseTime
+    - createdTime
+    - updatedTime
+    - _links
+
+sourceDescriptions:
+  - name: api
+    type: openapi
+    url: ../../catalog/all.yaml
+
+components:
+  inputs:
+    parityInputs:
+      type: object
+      properties:
+        apiKey:
+          type: string
+          format: password
+          description: A secret API key.
+        organizationId:
+          type: string
+          description: The organization that owns the records.
+        uniqueValue:
+          type: string
+          default: parity-harness-fixture
+          description: >-
+            The name of the fee each workflow creates. The runner gives one
+            value for both passes, so the two passes send the same requests.
+        currency:
+          type: string
+          default: USD
+          description: The currency of the sandbox payment and fee.
+    liveInputs:
+      type: object
+      required: [liveCurrency]
+      properties:
+        apiKey:
+          type: string
+          format: password
+          description: A secret API key.
+        organizationId:
+          type: string
+          description: The organization that owns the records.
+        uniqueValue:
+          type: string
+          default: parity-harness-fixture
+          description: >-
+            The name of the fee the workflow creates. The runner gives one
+            value for both passes, so the two passes send the same requests.
+        liveCurrency:
+          type: string
+          description: >-
+            The currency of the live payment and fee: one that no gateway
+            account of the organization accepts, so the payment finds none.
+            It has no default, so a run that does not name it sends no payment.
+  parameters:
+    apiKey:
+      name: REB-APIKEY
+      in: header
+      value: $inputs.apiKey
+
+workflows:
+  # Sandbox: a TestProcessor payment that is approved, then refunded.
+  - workflowId: sandbox-sale-and-refund
+    summary: The rows of an approved sale and of its refund, read in every collection and item shape.
+    x-parity-targets: [local, sandbox]
+    inputs:
+      $ref: '#/components/inputs/parityInputs'
+    parameters:
+      - reference: $components.parameters.apiKey
+    steps:
+      - stepId: website
+        operationId: GetWebsiteCollection
+        parameters:
+          - name: limit
+            in: query
+            value: 1
+        successCriteria:
+          - condition: $statusCode == 200
+        outputs:
+          websiteId: $response.body#/0/id
+
+      - stepId: customer
+        operationId: PostCustomer
+        requestBody:
+          contentType: application/json
+          payload:
+            primaryAddress:
+              firstName: Parity
+              lastName: Harness
+        successCriteria:
+          - condition: $statusCode == 201
+        outputs:
+          customerId: $response.body#/id
+
+      # A fee matches every transaction its filter matches, so the filter holds
+      # it to this customer. `type:sale` keeps it off the refund, which then
+      # has one row, and the item read can take it by position.
+      - stepId: fee
+        operationId: PostFee
+        requestBody:
+          contentType: application/json
+          payload:
+            type: sell
+            name: $inputs.uniqueValue
+            filter: customerId:{$steps.customer.outputs.customerId};type:sale
+            formula:
+              type: fixed-fee
+              currency: $inputs.currency
+              amount: 0.1
+        successCriteria:
+          - condition: $statusCode == 201
+        outputs:
+          feeId: $response.body#/id
+
+      - stepId: gatewayAccount
+        operationId: PostGatewayAccount
+        requestBody:
+          contentType: application/json
+          payload:
+            gatewayName: TestProcessor
+            method: ach
+            acceptedCurrencies:
+              - $inputs.currency
+            additionalFilters: customerId:{$steps.customer.outputs.customerId}
+        successCriteria:
+          - condition: $statusCode == 201
+        outputs:
+          gatewayAccountId: $response.body#/id
+
+      # Settle a day after the payment, and hold 10 percent for 30 days, so the
+      # sale makes a charge and a risk reserve.
+      - stepId: financialSettings
+        operationId: PutGatewayAccountFinancialSettings
+        parameters:
+          - name: id
+            in: path
+            value: $steps.gatewayAccount.outputs.gatewayAccountId
+        requestBody:
+          contentType: application/json
+          payload:
+            settlementSettings:
+              settlementCurrency: $inputs.currency
+              settlementPeriod:
+                method: date-interval
+                duration: 1
+                unit: day
+            riskReserveSettings:
+              - filter: customerId:{$steps.customer.outputs.customerId}
+                bips: 1000
+                period:
+                  method: date-interval
+                  duration: 30
+                  unit: day
+        successCriteria:
+          - condition: $statusCode < 300
+
+      # The test bank account of TestProcessor. The gateway account approves it.
+      - stepId: sale
+        operationId: PostTransaction
+        requestBody:
+          contentType: application/json
+          payload:
+            type: sale
+            websiteId: $steps.website.outputs.websiteId
+            customerId: $steps.customer.outputs.customerId
+            currency: $inputs.currency
+            amount: 1
+            gatewayAccountId: $steps.gatewayAccount.outputs.gatewayAccountId
+            paymentInstruction:
+              method: ach
+              accountNumberType: BBAN
+              customerId: $steps.customer.outputs.customerId
+              routingNumber: '123456789'
+              accountNumber: '1234567890'
+              accountType: checking
+              billingAddress:
+                firstName: Parity
+                lastName: Harness
+        successCriteria:
+          - condition: $statusCode == 201
+          - condition: $response.body#/result == 'approved'
+        outputs:
+          transactionId: $response.body#/id
+
+      - stepId: refund
+        operationId: PostTransactionRefund
+        parameters:
+          - name: id
+            in: path
+            value: $steps.sale.outputs.transactionId
+        requestBody:
+          contentType: application/json
+          payload:
+            amount: 1
+        successCriteria:
+          - condition: $statusCode == 201
+          - condition: $response.body#/result == 'approved'
+        outputs:
+          transactionId: $response.body#/id
+
+      - stepId: saleRows
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: sort
+            in: query
+            value: id
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 3
+          - context: $response.body
+            condition: $[?count(@[?@.type == 'charge']) == 1]
+            type: jsonpath
+          - context: $response.body
+            condition: $[?count(@[?@.type == 'risk-reserve']) == 1]
+            type: jsonpath
+          - context: $response.body
+            condition: $[?count(@[?@.type == 'sell-fee']) == 1]
+            type: jsonpath
+
+      - stepId: refundRows
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.refund.outputs.transactionId}
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/type == 'refund'
+        outputs:
+          rowId: $response.body#/0/id
+
+      - stepId: readRow
+        operationId: GetBalanceTransaction
+        parameters:
+          - name: id
+            in: path
+            value: $steps.refundRows.outputs.rowId
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/id == $steps.refundRows.outputs.rowId
+          - condition: $response.body#/type == 'refund'
+          - condition: $response.body#/transactionId == $steps.refund.outputs.transactionId
+
+      - stepId: filterById
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: id:{$steps.refundRows.outputs.rowId}
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/id == $steps.refundRows.outputs.rowId
+
+      - stepId: limitZero
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: limit
+            in: query
+            value: 0
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 3
+          - context: $response.body
+            condition: $[?length(@) == 0]
+            type: jsonpath
+
+      - stepId: limitAboveMaximum
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: limit
+            in: query
+            value: 1001
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 3
+
+      - stepId: limitNotANumber
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: limit
+            in: query
+            value: abc
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 3
+
+      - stepId: offsetBeyondTotal
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: offset
+            in: query
+            value: 9999
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 3
+          - context: $response.body
+            condition: $[?length(@) == 0]
+            type: jsonpath
+
+      - stepId: fieldsIdAndType
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: fields
+            in: query
+            value: id,type
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 3
+          - context: $response.body
+            condition: $[?count(@[?@.type == 'charge']) == 1]
+            type: jsonpath
+
+      - stepId: sortByCreatedTime
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: sort
+            in: query
+            value: -createdTime
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 3
+
+      # The API ignores a filter field it does not know, so the transaction
+      # filter after it still holds the answer to this payment.
+      - stepId: unknownFilterField
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: nosuchfield:whatever;transactionId:{$steps.sale.outputs.transactionId}
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 3
+
+      - stepId: unknownSortField
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: sort
+            in: query
+            value: nosuchfield
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 3
+
+      - stepId: acceptHal
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: Accept
+            in: header
+            value: application/hal+json
+        successCriteria:
+          - condition: $statusCode == 200
+          - context: $response.body
+            condition: $[?count(@[?@.type == 'risk-reserve']) == 1]
+            type: jsonpath
+
+      - stepId: acceptAny
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: Accept
+            in: header
+            value: '*/*'
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 3
+
+      - stepId: deleteFee
+        operationId: DeleteFee
+        parameters:
+          - name: id
+            in: path
+            value: $steps.fee.outputs.feeId
+        successCriteria:
+          - condition: $statusCode == 204
+
+      - stepId: disableGatewayAccount
+        operationId: PostGatewayAccountDisablement
+        parameters:
+          - name: id
+            in: path
+            value: $steps.gatewayAccount.outputs.gatewayAccountId
+        successCriteria:
+          - condition: $statusCode == 201
+
+  # Live: a payment that finds no gateway account. Rebilly declines it before
+  # any gateway, and the fee still applies to the decline.
+  - workflowId: live-declined-sale
+    summary: The fee row of a declined sale, read in every collection and item shape.
+    x-parity-targets: [live]
+    inputs:
+      $ref: '#/components/inputs/liveInputs'
+    parameters:
+      - reference: $components.parameters.apiKey
+    steps:
+      - stepId: website
+        operationId: GetWebsiteCollection
+        parameters:
+          - name: limit
+            in: query
+            value: 1
+        successCriteria:
+          - condition: $statusCode == 200
+        outputs:
+          websiteId: $response.body#/0/id
+
+      - stepId: customer
+        operationId: PostCustomer
+        requestBody:
+          contentType: application/json
+          payload:
+            primaryAddress:
+              firstName: Parity
+              lastName: Harness
+        successCriteria:
+          - condition: $statusCode == 201
+        outputs:
+          customerId: $response.body#/id
+
+      - stepId: fee
+        operationId: PostFee
+        requestBody:
+          contentType: application/json
+          payload:
+            type: sell
+            name: $inputs.uniqueValue
+            filter: customerId:{$steps.customer.outputs.customerId};type:sale
+            formula:
+              type: fixed-fee
+              currency: $inputs.liveCurrency
+              amount: 0.1
+        successCriteria:
+          - condition: $statusCode == 201
+        outputs:
+          feeId: $response.body#/id
+
+      # No gateway account accepts the currency, so Rebilly declines the
+      # payment. The test bank account fails the ABA check digit, so a gateway
+      # that got it anyway would refuse it.
+      - stepId: sale
+        operationId: PostTransaction
+        requestBody:
+          contentType: application/json
+          payload:
+            type: sale
+            websiteId: $steps.website.outputs.websiteId
+            customerId: $steps.customer.outputs.customerId
+            currency: $inputs.liveCurrency
+            amount: 1
+            paymentInstruction:
+              method: ach
+              accountNumberType: BBAN
+              customerId: $steps.customer.outputs.customerId
+              routingNumber: '123456789'
+              accountNumber: '1234567890'
+              accountType: checking
+              billingAddress:
+                firstName: Parity
+                lastName: Harness
+        successCriteria:
+          - condition: $statusCode == 201
+          - condition: $response.body#/result == 'declined'
+        outputs:
+          transactionId: $response.body#/id
+
+      - stepId: saleRows
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/type == 'sell-fee'
+        outputs:
+          rowId: $response.body#/0/id
+
+      - stepId: readRow
+        operationId: GetBalanceTransaction
+        parameters:
+          - name: id
+            in: path
+            value: $steps.saleRows.outputs.rowId
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/id == $steps.saleRows.outputs.rowId
+          - condition: $response.body#/type == 'sell-fee'
+          - condition: $response.body#/transactionId == $steps.sale.outputs.transactionId
+
+      - stepId: filterById
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: id:{$steps.saleRows.outputs.rowId}
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/id == $steps.saleRows.outputs.rowId
+
+      - stepId: limitZero
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: limit
+            in: query
+            value: 0
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - context: $response.body
+            condition: $[?length(@) == 0]
+            type: jsonpath
+
+      - stepId: limitAboveMaximum
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: limit
+            in: query
+            value: 1001
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+
+      - stepId: limitNotANumber
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: limit
+            in: query
+            value: abc
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+
+      - stepId: offsetBeyondTotal
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: offset
+            in: query
+            value: 9999
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - context: $response.body
+            condition: $[?length(@) == 0]
+            type: jsonpath
+
+      - stepId: fieldsIdAndType
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: fields
+            in: query
+            value: id,type
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/0/type == 'sell-fee'
+
+      - stepId: sortByCreatedTime
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: sort
+            in: query
+            value: -createdTime
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+
+      - stepId: unknownFilterField
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: nosuchfield:whatever;transactionId:{$steps.sale.outputs.transactionId}
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+
+      - stepId: unknownSortField
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: sort
+            in: query
+            value: nosuchfield
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+
+      - stepId: acceptHal
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: Accept
+            in: header
+            value: application/hal+json
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/0/type == 'sell-fee'
+
+      - stepId: acceptAny
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: filter
+            in: query
+            value: transactionId:{$steps.sale.outputs.transactionId}
+          - name: Accept
+            in: header
+            value: '*/*'
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+
+      - stepId: deleteFee
+        operationId: DeleteFee
+        parameters:
+          - name: id
+            in: path
+            value: $steps.fee.outputs.feeId
+        successCriteria:
+          - condition: $statusCode == 204
+
+  - workflowId: not-found
+    summary: A 404 on an id that does not exist.
+    inputs:
+      $ref: '#/components/inputs/parityInputs'
+    parameters:
+      - reference: $components.parameters.apiKey
+    steps:
+      - stepId: notFound
+        operationId: GetBalanceTransaction
+        parameters:
+          - name: id
+            in: path
+            value: btxn_0000000000000000000000000
+        successCriteria:
+          - condition: $statusCode == 404
+          - condition: $response.body#/status == 404
+          - condition: $response.body#/title != ''
+          - condition: $response.body#/details != null
+
+  - workflowId: unauthorized
+    summary: A request with no API key, on the collection and on an item.
+    inputs:
+      $ref: '#/components/inputs/parityInputs'
+    steps:
+      - stepId: noKeyCollection
+        operationId: GetBalanceTransactionCollection
+        parameters:
+          - name: limit
+            in: query
+            value: 1
+        successCriteria:
+          - condition: $statusCode == 401
+          - condition: $response.body#/status == 401
+          - condition: $response.body#/title != ''
+          - condition: $response.body#/details != null
+
+      - stepId: noKeyItem
+        operationId: GetBalanceTransaction
+        parameters:
+          - name: id
+            in: path
+            value: btxn_0000000000000000000000000
+        successCriteria:
+          - condition: $statusCode == 401
+          - condition: $response.body#/status == 401
+          - condition: $response.body#/title != ''
+          - condition: $response.body#/details != null
