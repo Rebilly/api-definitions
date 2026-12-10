@@ -47,7 +47,9 @@ post:
   summary: Create an invoice item
   operationId: PostInvoiceItem
   x-sdk-operation-name: createInvoiceItem
-  description: Creates an invoice item.
+  description: |-
+    Creates an invoice item.
+    If the item reduces the invoice total to less than zero, or to less than the amount paid on the invoice, the request returns a `409 Conflict` error.
   requestBody:
     content:
       application/json:
@@ -71,6 +73,8 @@ post:
             $ref: ../components/schemas/InvoiceItem.yaml
     '401':
       $ref: ../components/responses/Unauthorized.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml
     '422':
       $ref: ../components/responses/ValidationError.yaml
     '429':
