@@ -55,7 +55,7 @@ properties:
   expirationTime:
     description: |-
       Date and time when the API key expires.
-      From this time, a request that uses the API key gets a `401` response.
+      From this time, a `401` error is returned for requests that are made with the API key.
       This value is `null` if the API key does not expire.
     type: ['string', 'null']
     format: date-time
@@ -68,7 +68,7 @@ properties:
   secretKey:
     description: |-
       Value of the API key.
-      For a secret key, this operation returns a masked value that keeps only the prefix and the `apiUser` value.
+      For a secret key, this operation returns a masked value that contains only the prefix and the `apiUser` value.
       For a publishable key, the value is the full key.
     type: string
     readOnly: true
