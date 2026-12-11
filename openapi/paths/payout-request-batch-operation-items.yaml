@@ -10,9 +10,14 @@ get:
   operationId: GetPayoutRequestBatchOperationItemCollection
   x-sdk-operation-name: getAll
   description: |-
-    Retrieves a list of payout requests, or allocations for `process`, that do not qualify for the action of a stored payout request batch operation,
-    with the reason for each.
-    To list these payout requests or allocations for one operation, filter by `operationId`.
+    Retrieves the items of a payout request batch operation.
+    Each item is a payout request, or an allocation for the `process` operation.
+    The list includes the result for each item and the reason for each skipped item.
+    To list the payout requests or allocations of one operation, filter by `operationId`.
+    To list one result, filter by `outcome`, with the value `applied`, `skipped`, or `unchanged`.
+
+    For operations other than `auto-allocate`, and for some earlier `auto-allocate` operations,
+    the list includes only skipped payout requests or allocations.
   parameters:
     - $ref: ../components/parameters/collectionLimit.yaml
     - $ref: ../components/parameters/collectionOffset.yaml

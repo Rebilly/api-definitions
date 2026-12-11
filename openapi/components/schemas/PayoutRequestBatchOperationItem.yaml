@@ -1,5 +1,5 @@
 type: object
-description: Payout request or allocation that does not qualify for the action of a payout request batch operation, with the reason.
+description: Item in a payout request batch operation, with the result.
 required:
   - operationId
   - resourceType
@@ -34,9 +34,17 @@ properties:
     type: string
     readOnly: true
     enum:
+      - applied
       - skipped
+      - unchanged
+    x-enumDescriptions:
+      applied: Action applies to the item.
+      skipped: Item does not qualify for the action.
+      unchanged: Item is already in the state that the action sets.
   reason:
-    description: Reason that the item does not qualify for the action.
+    description: |-
+      Reason that the item does not qualify for the action.
+      This value is `null` if the outcome is `applied` or `unchanged`.
     type:
       - string
       - 'null'
