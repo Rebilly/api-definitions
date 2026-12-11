@@ -41,7 +41,7 @@ put:
     If an API key authenticates the request,
     and the request changes `allowedIps` or `expirationTime` to a value outside the limits of that API key, a `422` error is returned.
 
-    The API key continues to be owned by the same member, and its `type` does not change.
+    The API key continues to be owned by the same member, and the `type` of the API key is retained.
     This operation does not create API keys.
   responses:
     '200':
@@ -77,7 +77,7 @@ delete:
 
     If the API key has access to other organizations,
     only the permissions of the API key that apply to the organization are removed.
-    The API key no longer has access to the organization, and retains its access to the other organizations.
+    The API key no longer has access to the organization, and still has access to the other organizations.
     If the API key has permissions that apply to every organization,
     and the owner is a member of more than 100 other organizations,
     a `409` error is returned.
