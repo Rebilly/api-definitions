@@ -15,7 +15,7 @@ properties:
   slug:
     description: |-
       Path segment that is appended to the billing portal URL to help make it human-readable.
-      Example: `https://example.com/billing-portal/{slug}`.
+      Example: `https://example.com/my-account/{slug}`.
     type: string
     minLength: 5
     maxLength: 100
@@ -123,4 +123,18 @@ properties:
   updatedTime:
     $ref: ./UpdatedTime.yaml
   _links:
-    $ref: ./SelfLink.yaml
+    type: array
+    description: Related links.
+    readOnly: true
+    items:
+      type: object
+      properties:
+        href:
+          description: Link URL.
+          type: string
+        rel:
+          description: Type of link.
+          type: string
+          enum:
+            - self
+            - preview
