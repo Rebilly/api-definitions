@@ -2,6 +2,10 @@ type: object
 description: |-
   Webhook tracking log.
   This log contains information about a webhook request and the response.
+  In `url`, `request`, `response`, and the values of `requestHeaders` and `responseHeaders`,
+  customer JSON Web Tokens (JWTs), the token in a transaction approval URL, and secret API keys are masked.
+  If the webhook request contains the default payload, gateway account tokens and Know Your Customer (KYC) document numbers are also masked in these fields.
+  For the masked forms and the events for which these fields are hidden, see [Security](https://www.rebilly.com/docs/dev-docs/webhooks-configuration/#security).
 readOnly: true
 properties:
   id:
