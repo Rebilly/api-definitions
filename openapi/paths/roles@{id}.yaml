@@ -32,7 +32,15 @@ put:
   summary: Create a role with ID
   operationId: PutRole
   x-sdk-operation-name: update
-  description: Creates a user role with a specified ID.
+  description: |-
+    Creates a user role with a specified ID.
+
+    The following rules apply if the role is assigned to the organization owner, directly or through a senior role.
+    Only the organization owner and Rebilly admins can make changes that reduce the access of the organization owner.
+    For any other caller, attempts to make the following changes return a `409 Conflict` error:
+
+    - Changes to `allowedIps` or `juniorIds` that add the first IP address to the role, or that remove an IP address from the role.
+    - Changes to `acl` or `juniorIds` that remove a permission from the role, if the `permissions` of the organization owner are not `*`.
   responses:
     '200':
       description: Role updated.
@@ -62,6 +70,8 @@ put:
       $ref: ../components/responses/Unauthorized.yaml
     '403':
       $ref: ../components/responses/Forbidden.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml
     '422':
       $ref: ../components/responses/ValidationError.yaml
     '429':
@@ -82,7 +92,12 @@ delete:
   summary: Delete a role
   operationId: DeleteRole
   x-sdk-operation-name: delete
-  description: Deletes a user role with a specified ID.
+  description: |-
+    Deletes a user role with a specified ID.
+
+    If the role is assigned to the organization owner, directly or through a senior role,
+    only the organization owner and Rebilly admins can delete the role.
+    For any other caller, attempts to delete the role return a `409 Conflict` error.
   responses:
     '204':
       description: Role deleted.
@@ -92,5 +107,7 @@ delete:
       $ref: ../components/responses/Forbidden.yaml
     '404':
       $ref: ../components/responses/NotFound.yaml
+    '409':
+      $ref: ../components/responses/Conflict.yaml
     '429':
       $ref: ../components/responses/TooManyRequests.yaml

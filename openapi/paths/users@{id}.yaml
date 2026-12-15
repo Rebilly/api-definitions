@@ -49,6 +49,10 @@ put:
     Changes to `preferences` from any other caller are ignored.
 
     If an attempt is made to update a user who has not accepted the invitation to the organization, a `409 Conflict` error is returned.
+
+    Only the organization owner and Rebilly admins can update `permissions`, `allowedIps`, and `roleIds` of the organization owner.
+    For any other caller, attempts to change the values of these properties return a `409 Conflict` error.
+    If the request includes the current values of these properties, no error is returned.
   requestBody:
     $ref: ../components/requestBodies/User.yaml
   responses:
