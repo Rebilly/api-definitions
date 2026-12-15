@@ -3,7 +3,9 @@ title: Risk metadata
 description: Risk metadata used for 3D Secure and risk scoring.
 properties:
   ipAddress:
-    description: Customer's IP address.
+    description: |-
+      Customer's IP address.
+      If a request with a publishable key includes this value, the IP address of the request replaces it.
     type:
       - 'string'
       - 'null'
@@ -21,6 +23,9 @@ properties:
     maxLength: 50
     example: pIUt3xbgX3l9g3YDiLbx
   httpHeaders:
+    description: |-
+      Customer's HTTP headers.
+      If a request with a publishable key includes these headers, the headers of the request replace them.
     oneOf:
       - $ref: ./HttpHeaders.yaml
       - type: 'null'
