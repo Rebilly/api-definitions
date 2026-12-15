@@ -47,7 +47,7 @@ properties:
           This value is not returned when a token is retrieved.
 
           If a request includes this value and no `cvv`, the response does not include a new value.
-          A token that is created with this value can be used to update only the payment card that the value is for.
+          If a token is created with this value, the token can be used to update only the payment card that the value is for.
         type:
           - 'string'
           - 'null'
@@ -63,7 +63,7 @@ properties:
         description: |-
           Bank Identification Number (BIN) of the payment card.
           This value is the first 6 digits of the payment card number.
-          To specify the payment card of a new `encryptedCvv` in a request without `pan`, include this value and `last4`.
+          To specify the payment card associated with a new `encryptedCvv` in a request without `pan`, include this value and `last4`.
         type:
           - 'string'
           - 'null'
@@ -73,7 +73,7 @@ properties:
       last4:
         description: |-
           Last 4 digits of the Primary Account Number (PAN) of the payment card.
-          To specify the payment card of a new `encryptedCvv` in a request without `pan`, include this value and `bin`.
+          To specify the payment card associated with a new `encryptedCvv` in a request without `pan`, include this value and `bin`.
         type:
           - 'string'
           - 'null'
