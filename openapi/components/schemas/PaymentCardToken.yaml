@@ -37,9 +37,17 @@ properties:
         description: |-
           Encrypted CVV of the payment card.
           Use to update a payment card with a CVV stored on the client side.
+          This value expires 30 days after it is issued.
+
           If a request that creates a token includes `cvv` and sets `enableEncryptedCvv` to `true`,
-          or includes `encryptedCvv`, the response includes a new value for client side caching.
+          the response includes a new value for client side caching.
+          The new value is for the payment card with the `pan` of the request.
+          If the request does not include `pan`, the new value is for the payment card with the `bin` and `last4` of the request.
+          If the request includes neither `pan` nor `bin` and `last4`, the response does not include a new value.
           This value is not returned when a token is retrieved.
+
+          If a request includes this value and no `cvv`, the response does not include a new value.
+          A token that is created with this value can be used to update only the payment card that the value is for.
         type:
           - 'string'
           - 'null'
@@ -55,17 +63,22 @@ properties:
         description: |-
           Bank Identification Number (BIN) of the payment card.
           This value is the first 6 digits of the payment card number.
+          To specify the payment card of a new `encryptedCvv` in a request without `pan`, include this value and `last4`.
         type:
           - 'string'
           - 'null'
         format: bin
-        readOnly: true
+        maxLength: 6
+        pattern: '^[0-9]{6}$'
       last4:
-        description: Last 4 digits of the Primary Account Number (PAN) of the payment card.
+        description: |-
+          Last 4 digits of the Primary Account Number (PAN) of the payment card.
+          To specify the payment card of a new `encryptedCvv` in a request without `pan`, include this value and `bin`.
         type:
           - 'string'
           - 'null'
-        readOnly: true
+        maxLength: 4
+        pattern: '^[0-9]{4}$'
       brand:
         readOnly: true
         allOf:
@@ -73,7 +86,7 @@ properties:
   enableEncryptedCvv:
     description: |-
       Specifies if the response includes an encrypted CVV of the payment card in `paymentInstrument.encryptedCvv`.
-      If the request includes `paymentInstrument.encryptedCvv`, the response includes a new encrypted CVV regardless of this value.
+      If the request does not include `paymentInstrument.cvv`, the response does not include an encrypted CVV.
     type: boolean
     default: false
     writeOnly: true
