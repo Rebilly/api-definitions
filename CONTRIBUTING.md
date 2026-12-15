@@ -169,7 +169,9 @@ Set up lint rules to enforce any design rules to keep this list to a minimum, an
 - Add `"#/parameters/collectionLimit"` and `"#/parameters/collectionOffset"` to Resource collection, if pagination is needed.
 - Add `"#/parameters/collectionFields"` to Resource collection to allow return only specified fields.
 - Add `"#/parameters/collectionExpand"` to Resource collection if Resource contains embedded resources.
-- Add `"#/parameters/collectionQuery"` to Resource collection if Resource support search by ‘?q=’ param.
+- Do not add `"#/parameters/collectionQuery"` to a new Resource collection.
+  The `q` parameter is deprecated.
+  For search, use `"#/parameters/collectionFilter"`.
 - Add `"#/parameters/collectionFilter"` to Resource collection if Resource support search by ‘?filter=’ param.
 - Add `"#/parameters/collectionCriteria"` to Resource collection if Resource support search by ‘?criteria=’ param.
 - Add `"#/parameters/collectionSort"` to Resource collection if Resource support sorting.
