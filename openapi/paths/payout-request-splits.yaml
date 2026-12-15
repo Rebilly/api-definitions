@@ -17,8 +17,12 @@ post:
 
     Provide an array of at least two amounts; one new payout request is created per amount.
     The sum of the amounts must equal the original payout request amount.
-    Each new payout request is created in `pending` status.
-    The original request transitions to the `split` status.
+
+    When [`automaticReadinessEnabled`](https://www.rebilly.com/catalog/all/websites/putwebsite#websites/putwebsite/t=request&path=settings/payoutrequest/automaticreadinessenabled) is `false` on the website, which is the default, each new payout request is created in `ready` status.
+    When [`automaticReadinessEnabled`](https://www.rebilly.com/catalog/all/websites/putwebsite#websites/putwebsite/t=request&path=settings/payoutrequest/automaticreadinessenabled) is `true`, each new payout request is created in `pending` status.
+    The status of each new payout request does not depend on the status of the original payout request.
+
+    The original payout request transitions to the `split` status.
     This operation returns the newly created payout requests.
   requestBody:
     content:
