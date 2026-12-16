@@ -13,6 +13,7 @@ post:
 
     This operation also sets the AML check `reviewStartTime` to the current date-time,
     and updates the review information.
+    If there are no hits for an AML check, the status of the check is `no-match`, there are no hits to review, and a `422` response is returned.
   responses:
     '201':
       description: AML check review started.
@@ -37,3 +38,5 @@ post:
       $ref: ../components/responses/ValidationError.yaml
     '429':
       $ref: ../components/responses/TooManyRequests.yaml
+    '503':
+      $ref: ../components/responses/AmlChecksUnavailable.yaml

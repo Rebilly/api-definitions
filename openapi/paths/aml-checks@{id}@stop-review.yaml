@@ -14,6 +14,7 @@ post:
     This operation also sets the AML check `reviewStartTime` and the reviewer information to null.
     Use this operation when the reviewer must stop the review.
     For example, if the reviewer must take a break, or ends a shift.
+    If there are no hits for an AML check, the status of the check is `no-match`, there are no hits to review, and a `422` response is returned.
   responses:
     '201':
       description: AML document review stopped.
@@ -38,3 +39,5 @@ post:
       $ref: ../components/responses/ValidationError.yaml
     '429':
       $ref: ../components/responses/TooManyRequests.yaml
+    '503':
+      $ref: ../components/responses/AmlChecksUnavailable.yaml

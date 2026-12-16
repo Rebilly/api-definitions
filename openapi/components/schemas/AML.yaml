@@ -259,5 +259,50 @@ properties:
       The decision is copied from a matching hit on the previous AML check of the same customer or of a related customer,
       or from the `false-positive` status of an earlier AML check of the same customer or a related customer.
     example: false
+  matchScore:
+    type:
+      - number
+      - 'null'
+    minimum: 0
+    maximum: 1
+    readOnly: true
+    description: |-
+      Probability, from 0 to 1, that the list entry is the same real person as the customer.
+      Calculated when the AML check is created, from the facts in `matchFeatures` and, if `matchModelVersion` is not empty, from that model.
+      After that, the value does not change.
+      This value is `null` when the hit has no score.
+    example: 0.93
+  matchFeatures:
+    type: array
+    readOnly: true
+    description: |-
+      Facts that produced `matchScore`.
+      A fact is the result of comparing one detail of the customer, such as the name or country, with the list entry, or a detail of the list entry alone.
+      A fact is listed only when it applies.
+    items:
+      type: string
+      enum:
+        - exactName
+        - aliasName
+        - phoneticName
+        - otherName
+        - birthDateMatch
+        - birthYearMatch
+        - birthYearConflict
+        - dobKnown
+        - countryMatch
+        - countryConflict
+        - deceased
+    example:
+      - exactName
+      - birthYearMatch
+      - countryMatch
+  matchModelVersion:
+    type: string
+    readOnly: true
+    description: |-
+      Version of the model that is used to calculate the score of this hit.
+      If the score is calculated without a model, this value is empty.
+    example: jev-1.13.0
   _links:
     $ref: ./SelfLink.yaml

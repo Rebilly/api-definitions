@@ -9,12 +9,31 @@ get:
   description: |-
     Retrieves a list of AML checks.
     These checks are records of customer data and potentially matching data in AML lists.
+
+    Sort by: `id`, `createdTime`, `reviewTime`, `customer.primaryAddress.firstName`, `customer.primaryAddress.lastName`, `hits.matchScore`.
+    A sort by `id` orders the AML checks by `createdTime`.
+    If match scoring is not enabled for the organization, a sort by `hits.matchScore` is ignored.
+    A sort by any other field, such as `updatedTime`, is ignored.
+    If no sort applies, the AML checks are sorted by `createdTime` in ascending order.
+
+    A request with a filter on any of the following fields returns no AML checks:
+
+    - `updatedTime`, `priority`, `reviewerName`, `reviewer.name`, `customer.tags`.
+    - `hits`, `hits.id`, `hits.title`, `hits.nationality`, `hits.regime`, `hits.legalBasis`, `hits.comments`, `hits.metadata.lookupId`.
+    - Fields that start with `website.customFields.`.
   parameters:
     - $ref: ../components/parameters/collectionLimit.yaml
     - $ref: ../components/parameters/collectionOffset.yaml
     - $ref: ../components/parameters/collectionSort.yaml
     - $ref: ../components/parameters/collectionFilter.yaml
-    - $ref: ../components/parameters/collectionQuery.yaml
+    - name: q
+      in: query
+      description: |-
+        Not supported for AML checks.
+        A request with a non-empty value returns no AML checks.
+        To find AML checks, use `filter`.
+      schema:
+        type: string
     - $ref: ../components/parameters/collectionFields.yaml
   responses:
     '200':
@@ -36,3 +55,5 @@ get:
       $ref: ../components/responses/Unauthorized.yaml
     '403':
       $ref: ../components/responses/Forbidden.yaml
+    '503':
+      $ref: ../components/responses/AmlChecksUnavailable.yaml

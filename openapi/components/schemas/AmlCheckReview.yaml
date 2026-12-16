@@ -16,7 +16,7 @@ properties:
       If `hits` is also provided, those decisions apply first.
       If every hit already has a decision and this value differs from the status those decisions give, it replaces the decision on every hit that is not listed in `hits`.
       If it equals that status, the decided hits are left as they are.
-      If the AML check has no hits, this value becomes the status of the AML check.
+      If an AML check has no hits, the status of the check is `no-match`, there are no hits to review, and a `422` response is returned.
     enum:
       - confirmed-match
       - false-positive
