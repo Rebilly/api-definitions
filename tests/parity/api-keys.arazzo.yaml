@@ -5,9 +5,10 @@ info:
   version: 1.0.0
   description: >-
     The write workflows of `PostApiKey` and `PutApiKey`, gate 3 of the pitch
-    "Put the first three write operations on the new API stack". `tools/parity/run.sh
-    api-keys` runs this file twice: once with the legacy stack, once with the API
-    Platform stack. Each workflow creates the keys it reads and deletes them.
+    "Put the first three write operations on the new API stack", and the reads
+    and the delete of the `api-keys` group. `tools/parity/run.sh api-keys` runs
+    this file twice: once with the legacy stack, once with the API Platform
+    stack. Each workflow creates the keys it reads and deletes them.
     Every key that a run creates belongs to the owner of the API key of the run,
     counts against the creation limit of that user (a burst of 10, then one every
     6 minutes), and, while the release flag `notify-api-key-created-by-api-key`
@@ -26,15 +27,20 @@ x-parity:
     - PostApiKey
     - PutApiKey
     - GetApiKey
+    - GetApiKeyCollection
+    - GetOrganizationApiKeyCollection
     - DeleteApiKey
-  # The two writes that move to the API Platform stack. The reads and the delete
-  # stay on the legacy stack.
+  # The operations of the `api-keys` group in backend/api-stack/stack-stages.yaml.
+  # `PostApiKey` and `PutApiKey` move in groups of their own: give a run of one of
+  # them `--operations`.
   nextOperations:
-    - PostApiKey
-    - PutApiKey
-  kinds: [item, write]
-  # API keys have no value-list filter, `fields`, `expand` or CSV on the item.
-  supports: [creates, updates, deletes, validation]
+    - DeleteApiKey
+    - GetApiKey
+    - GetApiKeyCollection
+    - GetOrganizationApiKeyCollection
+  kinds: [item, collection, write]
+  # API keys have no value-list filter, `expand` or CSV.
+  supports: [creates, updates, deletes, validation, fields]
   # Volatile fields. Each pass creates its own keys, so the id, the API user, the
   # secret and the times differ between the passes, and the links and the
   # Location header carry the id.
@@ -152,6 +158,296 @@ workflows:
           - condition: $response.body#/acl/0/permissions/0 == 'GetCustomerCollection'
           - condition: $response.body#/allowedIps/0 == '192.0.2.1/32'
           - condition: $response.body#/expirationTime == '2037-12-31T00:00:00+00:00'
+
+      # The two lists of keys. Each step filters on the ID of the key above, so
+      # a list holds that key only: other keys of the user and of the
+      # organization stay out of the reports, and each pass lists the same one
+      # key. The unknown filter field rides along with the ID, so that step
+      # lists one key too.
+      - stepId: listById
+        operationId: GetApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/id == $steps.createApiKey.outputs.apiKeyId
+          - condition: $response.body#/0/description == $inputs.uniqueValue
+          - condition: $response.body#/0/acl/0/permissions/0 == 'GetCustomerCollection'
+          - condition: $response.body#/0/allowedIps/0 == '192.0.2.1/32'
+
+      - stepId: listLimitZero
+        operationId: GetApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: limit
+            in: query
+            value: 0
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - context: $response.body
+            condition: $[?length(@) == 0]
+            type: jsonpath
+
+      - stepId: listLimitAboveMaximum
+        operationId: GetApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: limit
+            in: query
+            value: 1001
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/id == $steps.createApiKey.outputs.apiKeyId
+
+      - stepId: listLimitNotANumber
+        operationId: GetApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: limit
+            in: query
+            value: abc
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/id == $steps.createApiKey.outputs.apiKeyId
+
+      - stepId: listOffsetBeyondTotal
+        operationId: GetApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: offset
+            in: query
+            value: 9999
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - context: $response.body
+            condition: $[?length(@) == 0]
+            type: jsonpath
+
+      - stepId: listUnknownFilterField
+        operationId: GetApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'nosuchfield:whatever;id:{$steps.createApiKey.outputs.apiKeyId}'
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/id == $steps.createApiKey.outputs.apiKeyId
+
+      - stepId: listFields
+        operationId: GetApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: fields
+            in: query
+            value: id,description
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/id == $steps.createApiKey.outputs.apiKeyId
+          - condition: $response.body#/0/description == $inputs.uniqueValue
+          - context: $response.body
+            condition: $[?count(@[?@.acl || @.secretKey]) == 0]
+            type: jsonpath
+
+      - stepId: listUnknownSortField
+        operationId: GetApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: sort
+            in: query
+            value: nosuchfield
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+
+      - stepId: listAcceptHal
+        operationId: GetApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: Accept
+            in: header
+            value: application/hal+json
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/0/id == $steps.createApiKey.outputs.apiKeyId
+
+      - stepId: listAcceptAny
+        operationId: GetApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: Accept
+            in: header
+            value: '*/*'
+        successCriteria:
+          - condition: $statusCode == 200
+
+      # The keys of the members of the organization of the run. The key above
+      # belongs to the owner of the API key of the run and grants access to that
+      # organization only, so the list holds it.
+      - stepId: listOrganizationById
+        operationId: GetOrganizationApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/id == $steps.createApiKey.outputs.apiKeyId
+          - condition: $response.body#/0/description == $inputs.uniqueValue
+          - condition: $response.body#/0/acl/0/permissions/0 == 'GetCustomerCollection'
+          - condition: $response.body#/0/allowedIps/0 == '192.0.2.1/32'
+
+      - stepId: listOrganizationLimitZero
+        operationId: GetOrganizationApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: limit
+            in: query
+            value: 0
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - context: $response.body
+            condition: $[?length(@) == 0]
+            type: jsonpath
+
+      - stepId: listOrganizationLimitAboveMaximum
+        operationId: GetOrganizationApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: limit
+            in: query
+            value: 1001
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/id == $steps.createApiKey.outputs.apiKeyId
+
+      - stepId: listOrganizationLimitNotANumber
+        operationId: GetOrganizationApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: limit
+            in: query
+            value: abc
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/id == $steps.createApiKey.outputs.apiKeyId
+
+      - stepId: listOrganizationOffsetBeyondTotal
+        operationId: GetOrganizationApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: offset
+            in: query
+            value: 9999
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - context: $response.body
+            condition: $[?length(@) == 0]
+            type: jsonpath
+
+      - stepId: listOrganizationUnknownFilterField
+        operationId: GetOrganizationApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'nosuchfield:whatever;id:{$steps.createApiKey.outputs.apiKeyId}'
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/id == $steps.createApiKey.outputs.apiKeyId
+
+      - stepId: listOrganizationFields
+        operationId: GetOrganizationApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: fields
+            in: query
+            value: id,description
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/id == $steps.createApiKey.outputs.apiKeyId
+          - condition: $response.body#/0/description == $inputs.uniqueValue
+          - context: $response.body
+            condition: $[?count(@[?@.acl || @.secretKey]) == 0]
+            type: jsonpath
+
+      - stepId: listOrganizationUnknownSortField
+        operationId: GetOrganizationApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: sort
+            in: query
+            value: nosuchfield
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+
+      - stepId: listOrganizationAcceptHal
+        operationId: GetOrganizationApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: Accept
+            in: header
+            value: application/hal+json
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/0/id == $steps.createApiKey.outputs.apiKeyId
+
+      - stepId: listOrganizationAcceptAny
+        operationId: GetOrganizationApiKeyCollection
+        parameters:
+          - name: filter
+            in: query
+            value: 'id:{$steps.createApiKey.outputs.apiKeyId}'
+          - name: Accept
+            in: header
+            value: '*/*'
+        successCriteria:
+          - condition: $statusCode == 200
 
       # A null expiration removes it. Every update keeps the description, the run
       # value, and an allowed IP that is never routed, so a key that a failed run
