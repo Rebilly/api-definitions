@@ -10,15 +10,16 @@ info:
     this file twice: once with the legacy stack, once with the API Platform
     stack. Each workflow creates the keys it reads and deletes them.
     Every key that a run creates belongs to the owner of the API key of the run,
-    counts against the creation limit of that user (a burst of 10, then one every
-    6 minutes), and, while the release flag `notify-api-key-created-by-api-key`
-    is on, sends that user an email. A run creates two keys in each pass. Each key
-    is scoped to read permissions and allowed only from 192.0.2.1 or 192.0.2.2,
-    addresses that are never routed, so a key left behind by a failed run
-    authenticates nothing. Its description is the run value. The steps that
+    counts against the creation limit of that user (in sandbox a burst of 20, then
+    one every 3 minutes; in live a burst of 10, then one every 6 minutes), and,
+    while the release flag `notify-api-key-created-by-api-key` is on, sends that
+    user an email. A run creates three keys in each pass. Each
+    key is scoped to read permissions and allowed only from 192.0.2.1 or
+    192.0.2.2, addresses that are never routed, so a key left behind by a failed
+    run authenticates nothing. Its description is the run value. The steps that
     expect a refusal send a key that expires a day later, and a delete follows
     each of them, so a stack that accepts such a write by mistake leaves no
-    lasting key.
+    lasting key. The key of the form workflow expires a day later too.
 
 # The parity runner reads this block.
 x-parity:
@@ -89,8 +90,9 @@ components:
           type: string
           description: >-
             The expiration time of the keys that the steps expecting a refusal
-            send, a day after the run, such as `2026-11-17T18:00:00+00:00`. The
-            runner gives it. When you run Respect by hand, give it too.
+            send, and of the key that the form workflow creates, a day after the
+            run, such as `2026-11-17T18:00:00+00:00`. The runner gives it. When
+            you run Respect by hand, give it too.
   parameters:
     apiKey:
       name: REB-APIKEY
@@ -741,6 +743,92 @@ workflows:
             value: '{$inputs.passValue}-invalid'
         successCriteria:
           - condition: $statusCode == 404
+
+  # A client can send the body as a form instead of JSON. PHP reads the
+  # brackets of a field name as the keys of a nested value, so
+  # `acl[0][permissions][0]` is the first permission of the first ACL entry.
+  # Respect sends each field of the payload under its name, and
+  # tools/parity/src/guard.js reads the names the same way, so it holds a form
+  # body to the rules of a JSON one. The OpenAPI description documents a JSON
+  # body only, so drift can report these requests, on both stacks alike.
+  - workflowId: form-encoded
+    summary: >-
+      Create a key with a form body, update it with a form body, read it back,
+      and delete it.
+    inputs:
+      $ref: '#/components/inputs/parityInputs'
+    parameters:
+      - reference: $components.parameters.apiKey
+    steps:
+      # The key expires a day after the run, so a key that a failed run leaves
+      # does not last.
+      - stepId: createApiKey
+        operationId: PostApiKey
+        requestBody:
+          contentType: application/x-www-form-urlencoded
+          payload:
+            description: $inputs.uniqueValue
+            'acl[0][scope][organizationId][0]': $inputs.organizationId
+            'acl[0][permissions][0]': GetCustomerCollection
+            'allowedIps[0]': 192.0.2.1/32
+            expirationTime: $inputs.probeExpirationTime
+        successCriteria:
+          - condition: $statusCode == 201
+          - condition: $response.body#/description == $inputs.uniqueValue
+          - condition: $response.body#/type == 'secret'
+          - condition: $response.body#/acl/0/scope/organizationId/0 == $inputs.organizationId
+          - condition: $response.body#/acl/0/permissions/0 == 'GetCustomerCollection'
+          - condition: $response.body#/allowedIps/0 == '192.0.2.1/32'
+          - condition: $response.body#/expirationTime == $inputs.probeExpirationTime
+        outputs:
+          apiKeyId: $response.body#/id
+
+      # The body leaves the expiration out, so the key keeps it.
+      - stepId: updateApiKey
+        operationId: PutApiKey
+        parameters:
+          - name: id
+            in: path
+            value: $steps.createApiKey.outputs.apiKeyId
+        requestBody:
+          contentType: application/x-www-form-urlencoded
+          payload:
+            description: $inputs.uniqueValue
+            'acl[0][scope][organizationId][0]': $inputs.organizationId
+            'acl[0][permissions][0]': GetCustomerCollection
+            'acl[0][permissions][1]': GetCustomer
+            'allowedIps[0]': 192.0.2.2/32
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/id == $steps.createApiKey.outputs.apiKeyId
+          - condition: $response.body#/description == $inputs.uniqueValue
+          - condition: $response.body#/acl/0/permissions/1 == 'GetCustomer'
+          - condition: $response.body#/allowedIps/0 == '192.0.2.2/32'
+          - condition: $response.body#/expirationTime == $inputs.probeExpirationTime
+
+      - stepId: readBackUpdated
+        operationId: GetApiKey
+        parameters:
+          - name: id
+            in: path
+            value: $steps.createApiKey.outputs.apiKeyId
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/description == $inputs.uniqueValue
+          - condition: $response.body#/acl/0/scope/organizationId/0 == $inputs.organizationId
+          - condition: $response.body#/acl/0/permissions/0 == 'GetCustomerCollection'
+          - condition: $response.body#/acl/0/permissions/1 == 'GetCustomer'
+          - condition: $response.body#/allowedIps/0 == '192.0.2.2/32'
+          - condition: $response.body#/expirationTime == $inputs.probeExpirationTime
+
+      - stepId: deleteApiKey
+        operationId: DeleteApiKey
+        parameters:
+          - name: id
+            in: path
+            value: $steps.createApiKey.outputs.apiKeyId
+        successCriteria:
+          - condition: $statusCode == 204
 
   # Authentication answers 401 before the stack switch runs, so both passes
   # answer this step on the legacy pipeline. The step pins that the move leaves

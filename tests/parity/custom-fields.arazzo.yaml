@@ -71,8 +71,9 @@ workflows:
   - workflowId: create-read-update-read
     summary: >-
       Create a field on subscriptions, read it back on subscriptions and on its
-      orders mirror, update it, read both back, update with each Accept, then a
-      type change (422) and an unknown resource type (400).
+      orders mirror, update it, read both back, update it with a form body and
+      read it back, update with each Accept, then a type change (422) and an
+      unknown resource type (400).
     inputs:
       $ref: '#/components/inputs/parityInputs'
     parameters:
@@ -197,6 +198,49 @@ workflows:
           - condition: $statusCode == 200
           - condition: $response.body#/description == 'Parity harness field update'
           - condition: $response.body#/isEnabled == false
+          - condition: $response.body#/additionalSchema/maxLength == 200
+
+      # A client can send the body as a form instead of JSON. A form sends every
+      # value as a string, so the body sends only the two string fields. A body
+      # that leaves the other fields out keeps the stored schema and enables
+      # the field. The update with each Accept below disables it again. The
+      # OpenAPI description documents a JSON body only, so drift can report
+      # this request, on both stacks alike.
+      - stepId: updateFieldForm
+        operationId: PutCustomField
+        parameters:
+          - name: resource
+            in: path
+            value: subscriptions
+          - name: name
+            in: path
+            value: $inputs.passValue
+        requestBody:
+          contentType: application/x-www-form-urlencoded
+          payload:
+            type: string
+            description: Parity harness form update
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/name == $inputs.passValue
+          - condition: $response.body#/type == 'string'
+          - condition: $response.body#/description == 'Parity harness form update'
+          - condition: $response.body#/isEnabled == true
+          - condition: $response.body#/additionalSchema/maxLength == 200
+
+      - stepId: readBackForm
+        operationId: GetCustomField
+        parameters:
+          - name: resource
+            in: path
+            value: subscriptions
+          - name: name
+            in: path
+            value: $inputs.passValue
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/description == 'Parity harness form update'
+          - condition: $response.body#/isEnabled == true
           - condition: $response.body#/additionalSchema/maxLength == 200
 
       - stepId: updateAcceptHal
