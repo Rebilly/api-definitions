@@ -17,6 +17,15 @@ allOf:
             description: Wallet88 API rcode.
             format: password
             writeOnly: true
+          secretKey:
+            type: string
+            description: Secret that is used to sign requests to Wallet88 API version 2, and to verify the notifications that the gateway signs with it.
+            format: password
+            writeOnly: true
+          ipnSigningKey:
+            type: string
+            description: Public key that is used to verify the signatures of Wallet88 API version 2 notifications.
+            x-multiline: true
         required:
           - sid
           - rcode
@@ -32,3 +41,7 @@ allOf:
               - mastercard
               - visa
             default: creditcard
+          useV2Api:
+            type: boolean
+            description: Specifies if Wallet88 API version 2 is used.
+            default: false

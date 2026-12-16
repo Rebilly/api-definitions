@@ -18,6 +18,15 @@ allOf:
             description: Ipay Options rcode.
             format: password
             writeOnly: true
+          secretKey:
+            type: string
+            description: Secret that is used to sign requests to Ipay Options API version 2, and to verify the notifications that the gateway signs with it.
+            format: password
+            writeOnly: true
+          ipnSigningKey:
+            type: string
+            description: Public key that is used to verify the signatures of Ipay Options API version 2 notifications.
+            x-multiline: true
         required:
           - sid
           - rcode
@@ -48,3 +57,7 @@ allOf:
               - ideal
               - idealqr
               - sofort
+          useV2Api:
+            type: boolean
+            description: Specifies if Ipay Options API version 2 is used.
+            default: false
