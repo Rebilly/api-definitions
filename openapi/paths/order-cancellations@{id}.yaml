@@ -83,7 +83,12 @@ patch:
   x-sdk-operation-name: patch
   description: |-
     Updates an order cancellation with a specified ID.
-    Use this operation to update a cancellation reason and description.
+    Use this operation to update the `churnTime`, `churnTimePolicy`, `prorated`, `reason`, and `description` of a cancellation.
+
+    If `reason`, `description`, or `prorated` is omitted, the current value of that property is not updated.
+    If `churnTime` and `churnTimePolicy` are omitted, the current values of these properties are not updated.
+    If the request does not include `churnTime` or `churnTimePolicy`, `prorated` is not updated.
+    If `churnTime` is set and `churnTimePolicy` is omitted, the current value of `churnTimePolicy` is removed.
   requestBody:
     content:
       application/json:
