@@ -1,0 +1,606 @@
+arazzo: 1.0.1
+
+info:
+  title: Blocklists parity
+  version: 1.0.0
+  description: >-
+    One workflow for each request shape of the blocklists resource, the writes
+    among them. `tools/parity/run.sh blocklists` runs this file twice: once with
+    the legacy stack, once with the API Platform stack. Each workflow creates
+    the entry it reads and deletes it, one workflow after the other. Every entry
+    blocks the customer ID `passValue`, the run value and the pass, which no
+    customer has, so an entry that a failed run leaves blocks no payment.
+
+# The parity runner reads this block.
+x-parity:
+  resource: blocklists
+  operations:
+    - GetBlocklist
+    - GetBlocklistCollection
+    - PostBlocklist
+    - PutBlocklist
+    - DeleteBlocklist
+  # The list of the value list workflow holds the value of the pass, so its
+  # answer differs between the passes. The diff skips these steps. Their
+  # assertions still run in each pass.
+  setupOperations:
+    - PostList
+    - DeleteList
+  kinds: [collection, item, write]
+  # Capabilities that this resource has. The runner asks for a checklist item
+  # only when the resource declares its capability.
+  supports: [valueLists, fields, creates, updates, deletes, validation]
+  # Volatile fields. Each pass blocks a value and names a PUT id of its own, so
+  # the ids, the values and the times differ between the passes, and the links
+  # and the Location header carry the id. The workflows assert the values in
+  # each pass.
+  ignore:
+    - id
+    - value
+    - createdTime
+    - updatedTime
+    - _links
+    - header:location
+
+sourceDescriptions:
+  - name: api
+    type: openapi
+    url: ../../catalog/all.yaml
+
+components:
+  inputs:
+    parityInputs:
+      type: object
+      properties:
+        apiKey:
+          type: string
+          format: password
+          description: A secret API key.
+        organizationId:
+          type: string
+          description: The organization of the run.
+        passValue:
+          type: string
+          default: parity-harness-pass
+          description: >-
+            The customer ID that the entries of the pass block, and the base of
+            the ID that the PUT names. It must differ between the passes: pass
+            two would otherwise find the entry of pass one and report 200 where
+            pass one reported 201. The runner gives the run value and the name
+            of the pass. When you run Respect by hand, give a new value
+            for each pass.
+  parameters:
+    apiKey:
+      name: REB-APIKEY
+      in: header
+      value: $inputs.apiKey
+
+workflows:
+  # The value list filter. Issue #25841 showed that a hand-written parity test
+  # misses this shape.
+  - workflowId: value-list-filter
+    summary: Filter by a value list, and by the negation of a value list.
+    inputs:
+      $ref: '#/components/inputs/parityInputs'
+    parameters:
+      - reference: $components.parameters.apiKey
+    steps:
+      - stepId: createList
+        operationId: PostList
+        requestBody:
+          contentType: application/json
+          payload:
+            name: parity-harness-list
+            description: The parity harness creates and deletes this list.
+            type: string
+            values:
+              - $inputs.passValue
+        successCriteria:
+          - condition: $statusCode == 201
+        outputs:
+          listId: $response.body#/id
+
+      # Count the records before the workflow adds one. The negated filter must
+      # answer this same number afterwards, because it excludes the new record.
+      - stepId: countBefore
+        operationId: GetBlocklistCollection
+        parameters:
+          - name: limit
+            in: query
+            value: 0
+        successCriteria:
+          - condition: $statusCode == 200
+        outputs:
+          total: $response.header.Pagination-Total
+
+      - stepId: createBlocklist
+        operationId: PostBlocklist
+        requestBody:
+          contentType: application/json
+          payload:
+            type: customer-id
+            value: $inputs.passValue
+        successCriteria:
+          - condition: $statusCode == 201
+          - condition: $response.body#/value == $inputs.passValue
+        outputs:
+          blocklistId: $response.body#/id
+
+      - stepId: filterByList
+        operationId: GetBlocklistCollection
+        parameters:
+          - name: filter
+            in: query
+            value: value:@{$steps.createList.outputs.listId}
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/id == $steps.createBlocklist.outputs.blocklistId
+          - condition: $response.body#/0/value == $inputs.passValue
+
+      - stepId: filterByNegatedList
+        operationId: GetBlocklistCollection
+        parameters:
+          - name: filter
+            in: query
+            value: value:!@{$steps.createList.outputs.listId}
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == $steps.countBefore.outputs.total
+          - context: $response.body
+            condition: $[?count(@[?@.value == '{$inputs.passValue}']) == 0]
+            type: jsonpath
+
+      - stepId: deleteBlocklist
+        operationId: DeleteBlocklist
+        parameters:
+          - name: id
+            in: path
+            value: $steps.createBlocklist.outputs.blocklistId
+        successCriteria:
+          - condition: $statusCode == 204
+
+      - stepId: deleteList
+        operationId: DeleteList
+        parameters:
+          - name: id
+            in: path
+            value: $steps.createList.outputs.listId
+        successCriteria:
+          - condition: $statusCode == 204
+
+  # `limit` and `offset` at their edges. Every step filters on the value that
+  # the workflow created, so the total is exactly one.
+  - workflowId: collection-limits
+    summary: limit=0, limit=1001, limit=abc, and an offset beyond the total.
+    inputs:
+      $ref: '#/components/inputs/parityInputs'
+    parameters:
+      - reference: $components.parameters.apiKey
+    steps:
+      - stepId: createBlocklist
+        operationId: PostBlocklist
+        requestBody:
+          contentType: application/json
+          payload:
+            type: customer-id
+            value: $inputs.passValue
+        successCriteria:
+          - condition: $statusCode == 201
+        outputs:
+          blocklistId: $response.body#/id
+
+      - stepId: limitZero
+        operationId: GetBlocklistCollection
+        parameters:
+          - name: filter
+            in: query
+            value: value:{$inputs.passValue}
+          - name: limit
+            in: query
+            value: 0
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - context: $response.body
+            condition: $[?length(@) == 0]
+            type: jsonpath
+
+      - stepId: limitAboveMaximum
+        operationId: GetBlocklistCollection
+        parameters:
+          - name: filter
+            in: query
+            value: value:{$inputs.passValue}
+          - name: limit
+            in: query
+            value: 1001
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/id == $steps.createBlocklist.outputs.blocklistId
+
+      - stepId: limitNotANumber
+        operationId: GetBlocklistCollection
+        parameters:
+          - name: filter
+            in: query
+            value: value:{$inputs.passValue}
+          - name: limit
+            in: query
+            value: abc
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+
+      - stepId: offsetBeyondTotal
+        operationId: GetBlocklistCollection
+        parameters:
+          - name: filter
+            in: query
+            value: value:{$inputs.passValue}
+          - name: offset
+            in: query
+            value: 9999
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - context: $response.body
+            condition: $[?length(@) == 0]
+            type: jsonpath
+
+      - stepId: deleteBlocklist
+        operationId: DeleteBlocklist
+        parameters:
+          - name: id
+            in: path
+            value: $steps.createBlocklist.outputs.blocklistId
+        successCriteria:
+          - condition: $statusCode == 204
+
+  - workflowId: collection-unknown-fields
+    summary: An unknown filter field and an unknown sort field.
+    inputs:
+      $ref: '#/components/inputs/parityInputs'
+    parameters:
+      - reference: $components.parameters.apiKey
+    steps:
+      - stepId: createBlocklist
+        operationId: PostBlocklist
+        requestBody:
+          contentType: application/json
+          payload:
+            type: customer-id
+            value: $inputs.passValue
+        successCriteria:
+          - condition: $statusCode == 201
+        outputs:
+          blocklistId: $response.body#/id
+
+      - stepId: unknownFilterField
+        operationId: GetBlocklistCollection
+        parameters:
+          - name: filter
+            in: query
+            value: nosuchfield:whatever
+          - name: limit
+            in: query
+            value: 0
+        successCriteria:
+          - condition: $statusCode == 200
+
+      - stepId: unknownSortField
+        operationId: GetBlocklistCollection
+        parameters:
+          - name: filter
+            in: query
+            value: value:{$inputs.passValue}
+          - name: sort
+            in: query
+            value: nosuchfield
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+
+      - stepId: deleteBlocklist
+        operationId: DeleteBlocklist
+        parameters:
+          - name: id
+            in: path
+            value: $steps.createBlocklist.outputs.blocklistId
+        successCriteria:
+          - condition: $statusCode == 204
+
+  - workflowId: collection-shaping
+    summary: 'fields=id, Accept: application/hal+json and Accept: */*.'
+    inputs:
+      $ref: '#/components/inputs/parityInputs'
+    parameters:
+      - reference: $components.parameters.apiKey
+    steps:
+      - stepId: createBlocklist
+        operationId: PostBlocklist
+        requestBody:
+          contentType: application/json
+          payload:
+            type: customer-id
+            value: $inputs.passValue
+        successCriteria:
+          - condition: $statusCode == 201
+        outputs:
+          blocklistId: $response.body#/id
+
+      - stepId: fieldsId
+        operationId: GetBlocklistCollection
+        parameters:
+          - name: filter
+            in: query
+            value: value:{$inputs.passValue}
+          - name: fields
+            in: query
+            value: id
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+          - condition: $response.body#/0/id == $steps.createBlocklist.outputs.blocklistId
+
+      - stepId: acceptHal
+        operationId: GetBlocklistCollection
+        parameters:
+          - name: filter
+            in: query
+            value: value:{$inputs.passValue}
+          - name: Accept
+            in: header
+            value: application/hal+json
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/0/id == $steps.createBlocklist.outputs.blocklistId
+
+      - stepId: acceptAny
+        operationId: GetBlocklistCollection
+        parameters:
+          - name: filter
+            in: query
+            value: value:{$inputs.passValue}
+          - name: Accept
+            in: header
+            value: '*/*'
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total == 1
+
+      - stepId: deleteBlocklist
+        operationId: DeleteBlocklist
+        parameters:
+          - name: id
+            in: path
+            value: $steps.createBlocklist.outputs.blocklistId
+        successCriteria:
+          - condition: $statusCode == 204
+
+  - workflowId: post-read-update-delete
+    summary: >-
+      Create with POST, read back every field that was sent, update the
+      expiration with PUT, read it back, delete, read back a 404.
+    inputs:
+      $ref: '#/components/inputs/parityInputs'
+    parameters:
+      - reference: $components.parameters.apiKey
+    steps:
+      - stepId: createBlocklist
+        operationId: PostBlocklist
+        requestBody:
+          contentType: application/json
+          payload:
+            type: customer-id
+            value: $inputs.passValue
+            expirationTime: '2037-12-31T00:00:00+00:00'
+        successCriteria:
+          - condition: $statusCode == 201
+          - condition: $response.body#/type == 'customer-id'
+          - condition: $response.body#/value == $inputs.passValue
+          - condition: $response.body#/expirationTime == '2037-12-31T00:00:00+00:00'
+          - condition: $response.body#/source == 'manual-blocklists'
+          # The diff ignores the Location header and the links, because they
+          # carry the id of the pass. These two checks hold them to the public
+          # path of the entry, on the host of the request, with no /_next.
+          - context: $response.header.Location
+            condition: '^https://[^/]+/organizations/[^/]+/blocklists/[^/]+$'
+            type: regex
+          - context: $response.body#/_links/0/href
+            condition: '^https://[^/]+/organizations/[^/]+/blocklists/[^/]+$'
+            type: regex
+        outputs:
+          blocklistId: $response.body#/id
+
+      - stepId: readBack
+        operationId: GetBlocklist
+        parameters:
+          - name: id
+            in: path
+            value: $steps.createBlocklist.outputs.blocklistId
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/id == $steps.createBlocklist.outputs.blocklistId
+          - condition: $response.body#/type == 'customer-id'
+          - condition: $response.body#/value == $inputs.passValue
+          - condition: $response.body#/expirationTime == '2037-12-31T00:00:00+00:00'
+
+      # No step repeats the POST here. The API answers a value that an entry
+      # already blocks with a 303 and the Location of that entry, but Respect
+      # sends every request with `redirect: 'follow'` (@redocly/cli 2.52.1, the
+      # version that `tools/parity/run.sh` pins). The step would see the answer
+      # of the GET that follows, not the 303.
+      # PostBlocklistStackParityTest and PutBlocklistStackParityTest compare the
+      # 303 on both stacks.
+
+      # The update applies the expiration only: the type and the value of the
+      # body must be valid, and are kept as they were. No expiration removes it.
+      - stepId: updateBlocklist
+        operationId: PutBlocklist
+        parameters:
+          - name: id
+            in: path
+            value: $steps.createBlocklist.outputs.blocklistId
+        requestBody:
+          contentType: application/json
+          payload:
+            type: customer-id
+            value: $inputs.passValue
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/id == $steps.createBlocklist.outputs.blocklistId
+          - condition: $response.body#/value == $inputs.passValue
+          - condition: $response.body#/expirationTime == null
+
+      - stepId: readBackUpdated
+        operationId: GetBlocklist
+        parameters:
+          - name: id
+            in: path
+            value: $steps.createBlocklist.outputs.blocklistId
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/expirationTime == null
+
+      - stepId: deleteBlocklist
+        operationId: DeleteBlocklist
+        parameters:
+          - name: id
+            in: path
+            value: $steps.createBlocklist.outputs.blocklistId
+        successCriteria:
+          - condition: $statusCode == 204
+
+      - stepId: readBackDeleted
+        operationId: GetBlocklist
+        parameters:
+          - name: id
+            in: path
+            value: $steps.createBlocklist.outputs.blocklistId
+        successCriteria:
+          - condition: $statusCode == 404
+          - condition: $response.body#/status == 404
+          - condition: $response.body#/title != ''
+          - condition: $response.body#/details != null
+
+  - workflowId: put-create-read-delete
+    summary: Create with PUT under an id of the pass, read it back, delete it.
+    inputs:
+      $ref: '#/components/inputs/parityInputs'
+    parameters:
+      - reference: $components.parameters.apiKey
+    steps:
+      - stepId: createBlocklist
+        operationId: PutBlocklist
+        parameters:
+          - name: id
+            in: path
+            value: '{$inputs.passValue}-put'
+        requestBody:
+          contentType: application/json
+          payload:
+            type: customer-id
+            value: $inputs.passValue
+            expirationTime: '2037-12-31T00:00:00+00:00'
+        successCriteria:
+          - condition: $statusCode == 201
+          - context: $response.body#/id
+            condition: '-put$'
+            type: regex
+          - condition: $response.body#/type == 'customer-id'
+          - condition: $response.body#/value == $inputs.passValue
+          - condition: $response.body#/expirationTime == '2037-12-31T00:00:00+00:00'
+          - context: $response.header.Location
+            condition: '^https://[^/]+/organizations/[^/]+/blocklists/[^/]+$'
+            type: regex
+        outputs:
+          blocklistId: $response.body#/id
+
+      - stepId: readBack
+        operationId: GetBlocklist
+        parameters:
+          - name: id
+            in: path
+            value: $steps.createBlocklist.outputs.blocklistId
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/id == $steps.createBlocklist.outputs.blocklistId
+          - condition: $response.body#/value == $inputs.passValue
+
+      - stepId: deleteBlocklist
+        operationId: DeleteBlocklist
+        parameters:
+          - name: id
+            in: path
+            value: $steps.createBlocklist.outputs.blocklistId
+        successCriteria:
+          - condition: $statusCode == 204
+
+  - workflowId: errors-with-a-key
+    summary: >-
+      A 404 on an id that does not exist, for a read and a delete, and a 422 on
+      an invalid payload.
+    inputs:
+      $ref: '#/components/inputs/parityInputs'
+    parameters:
+      - reference: $components.parameters.apiKey
+    steps:
+      - stepId: notFound
+        operationId: GetBlocklist
+        parameters:
+          - name: id
+            in: path
+            value: blkl_0000000000000000000000000
+        successCriteria:
+          - condition: $statusCode == 404
+          - condition: $response.body#/status == 404
+          - condition: $response.body#/title != ''
+          - condition: $response.body#/details != null
+
+      # No step of the run makes this id, so the delete finds nothing.
+      - stepId: deleteNotFound
+        operationId: DeleteBlocklist
+        parameters:
+          - name: id
+            in: path
+            value: '{$inputs.passValue}-missing'
+        successCriteria:
+          - condition: $statusCode == 404
+          - condition: $response.body#/status == 404
+          - condition: $response.body#/title != ''
+          - condition: $response.body#/details != null
+
+      # The expiration is in the past. The API answers 422 and names the field,
+      # and the entry it refused would block no payment either.
+      - stepId: invalidPayload
+        operationId: PostBlocklist
+        requestBody:
+          contentType: application/json
+          payload:
+            type: customer-id
+            value: $inputs.passValue
+            expirationTime: '2020-01-01T00:00:00+00:00'
+        successCriteria:
+          - condition: $statusCode == 422
+          - condition: $response.body#/status == 422
+          - condition: $response.body#/title != ''
+          - condition: $response.body#/details != null
+
+  - workflowId: unauthorized
+    summary: A request with no API key.
+    inputs:
+      $ref: '#/components/inputs/parityInputs'
+    steps:
+      - stepId: noKey
+        operationId: GetBlocklistCollection
+        parameters:
+          - name: limit
+            in: query
+            value: 1
+        successCriteria:
+          - condition: $statusCode == 401
+          - condition: $response.body#/status == 401
+          - condition: $response.body#/title != ''
+          - condition: $response.body#/details != null
