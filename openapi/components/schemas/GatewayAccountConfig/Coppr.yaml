@@ -45,8 +45,9 @@ allOf:
               To obtain an API key, see [Manage API keys](https://www.rebilly.com/docs/dev-docs/api-keys/#manage-api-keys).
               To remove this value, set this property to `null`.
               If the gateway account has a value for this property,
-              attempts to update the gateway account with `settings` that omit this property return a `422` error.
-              A `422` error is also returned if `settings` is set to `null`, or if `settings` is omitted from a request to the [Upsert a gateway account](https://www.rebilly.com/catalog/all/gateway-accounts/putgatewayaccount) operation.
+              a `422` error is returned for attempts to update the gateway account with `settings` that do not include this property.
+              If `settings` is set to `null`, or if `settings` is omitted from a request to the [Upsert a gateway account](https://www.rebilly.com/catalog/all/gateway-accounts/putgatewayaccount) operation,
+              a `422` error is also returned.
           apiVersion:
             type:
               - 'string'
@@ -61,5 +62,6 @@ allOf:
               If this value is not specified, `v1` is used.
               To remove this value, set this property to `null`.
               If the value stored on the gateway account is `v2`,
-              attempts to update the gateway account with `settings` that omit this property return a `422` error.
-              A `422` error is also returned if `settings` is set to `null`, or if `settings` is omitted from a request to the [Upsert a gateway account](https://www.rebilly.com/catalog/all/gateway-accounts/putgatewayaccount) operation.
+              a `422` error is returned for attempts to update the gateway account with `settings` that do not include this property.
+              If `settings` is set to `null`, or if `settings` is omitted from a request to the [Upsert a gateway account](https://www.rebilly.com/catalog/all/gateway-accounts/putgatewayaccount) operation,
+              a `422` error is also returned.
