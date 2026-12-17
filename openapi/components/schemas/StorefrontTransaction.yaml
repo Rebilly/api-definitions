@@ -244,6 +244,33 @@ properties:
             type:
               - 'string'
               - 'null'
+          reason:
+            description: |-
+              Name of the customer-facing decline message.
+              This value is only present for a declined payment card transaction.
+            type: string
+            enum:
+              - declined
+              - three-ds-failed
+              - three-ds-required
+              - card-expired
+              - format-error
+              - incorrect-cvc
+              - insufficient-funds
+              - technical-error
+              - general-decline
+              - card-restricted
+            x-enumDescriptions:
+              declined: Payment is declined and no other value applies.
+              three-ds-failed: 3-D Secure verification is not completed.
+              three-ds-required: 3-D Secure verification is required and is not completed.
+              card-expired: Expiry date is incorrect or the card is expired.
+              format-error: Card or transaction data is not in a valid format.
+              incorrect-cvc: Card verification code is incorrect.
+              insufficient-funds: Funds are insufficient or a limit is reached.
+              technical-error: Temporary processing problem.
+              general-decline: Purchase is declined without a specific reason.
+              card-restricted: Card cannot be used for this purchase.
       avsResponse:
         description: |-
           Gateway Address Verification System (AVS) response.
