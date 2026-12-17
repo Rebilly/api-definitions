@@ -13,16 +13,18 @@ properties:
     readOnly: true
     type: string
   invoicedAmount:
-    description: Total amount of all issued, past due, and paid invoices.
+    description: Total amount of all issued, past due, partially paid, and paid invoices.
     readOnly: true
     type: number
     format: double
   collectedAmount:
-    description: Total amount of all paid invoices.
+    description: |-
+      Total amount received on all issued, past due, partially paid, and paid invoices.
+      This value is calculated by subtracting the total amount still due from `invoicedAmount`.
     readOnly: true
     type: number
     format: double
   invoiceCount:
-    description: Number of issued, past due, or paid invoices.
+    description: Number of issued, past due, partially paid, or paid invoices.
     readOnly: true
     type: integer
