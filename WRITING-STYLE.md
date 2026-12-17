@@ -459,7 +459,7 @@ Correct:
 description: |-
   ...
   Use this operation to change the status of a payout request.
-  This operation allocates funds from the payout request to payment instruments.
+  Funds are allocated from the payout request to payment instruments.
 ```
 
 ### Passive and indirect outcomes
@@ -486,8 +486,8 @@ Correct:
 description: |-
   ...
   Blocked payout requests cannot transition to new statuses.
-  If the field is omitted, the field is not updated.
-  This operation determines which payment instruments receive funds.
+  If the field is omitted, the current value is retained.
+  Use this operation to select the payment instruments to which funds are allocated.
 ```
 
 ### Future tense
@@ -537,7 +537,7 @@ Correct:
 ```yaml
 description: |-
   ...
-  The field is not updated.
+  The current value is retained.
 ```
 
 ```yaml
@@ -588,7 +588,7 @@ Correct:
 ```yaml
 description: |-
   ...
-  This operation returns transactions that are created in the last 30 days and that are associated with payment instruments.
+  Returns transactions that are created in the last 30 days and that are associated with payment instruments.
 ```
 
 ### Internal terminology
@@ -607,7 +607,7 @@ Correct:
 
 ```yaml
 sticky:
-  description: Specifies if the plan bills the last reported quantity from a previous service period instead of zero when no usage is reported during the current service period.
+  description: Specifies if the last reported quantity from a previous service period is billed instead of zero when no usage is reported during the current service period.
 ```
 
 ## Tags
