@@ -6,24 +6,30 @@ required:
 properties:
   brackets:
     description: |-
-      Risk factor values range with corresponding risk score increment value.
-      The first matched bracket is applied.
-      Each bracket requires `start`, `end`, or both to be an integer.
+      Range of risk factor values and the corresponding risk score increment.
+      The first matching bracket is applied.
+      For each bracket, at least one of `start` and `end` must be an integer.
     type: array
     minItems: 1
     items:
       type: object
       required:
+        - start
+        - end
         - value
       properties:
         start:
-          description: Minimum risk factor value when the condition is applied.
+          description: |-
+            Minimum value of the risk factor when the condition is applied.
+            If `end` is `null`, this value must be at least `1`.
           type:
             - 'integer'
             - 'null'
           minimum: 0
         end:
-          description: Maximum risk factor value when the condition is applied.
+          description: |-
+            Maximum value of the risk factor when the condition is applied.
+            If `start` is an integer, this value must be greater than `start`.
           type:
             - 'integer'
             - 'null'

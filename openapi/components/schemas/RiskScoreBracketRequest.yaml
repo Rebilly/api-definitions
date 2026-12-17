@@ -1,0 +1,37 @@
+type:
+  - 'object'
+  - 'null'
+required:
+  - brackets
+properties:
+  brackets:
+    description: |-
+      Range of risk factor values and the corresponding risk score increment.
+      The first matching bracket is applied.
+      For each bracket, at least one of `start` and `end` must be an integer.
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required:
+        - value
+      properties:
+        start:
+          description: |-
+            Minimum value of the risk factor when the condition is applied.
+            If `end` is omitted or `null`, this value must be at least `1`.
+          type:
+            - 'integer'
+            - 'null'
+          minimum: 0
+        end:
+          description: |-
+            Maximum value of the risk factor when the condition is applied.
+            If `start` is an integer, this value must be greater than `start`.
+          type:
+            - 'integer'
+            - 'null'
+          minimum: 1
+        value:
+          type: integer
+          description: Value added to the risk score of the transaction.
