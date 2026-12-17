@@ -42,7 +42,7 @@ properties:
       Reason for the cancellation.
 
       The `sandbox-retention` value is set only in the sandbox environment when a recurring order is canceled 90 days after creation.
-      If a request includes it, a validation error is returned.
+      If a request includes `never-started`, `switched-plan`, or `sandbox-retention`, a validation error is returned.
     type: string
     default: other
     enum:
@@ -54,6 +54,8 @@ properties:
       - risk-warning
       - contract-expired
       - too-expensive
+      - never-started
+      - switched-plan
       - other
       - billing-failure
       - delinquency

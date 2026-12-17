@@ -111,6 +111,33 @@ properties:
       - 'null'
     format: date-time
     readOnly: true
+  autopay:
+    description: Specifies if payment attempts are made automatically.
+    type: boolean
+    default: true
+    example: true
+    x-internal: true
+  startTime:
+    description: |-
+      Date and time when the order starts.
+      If this value is `null`, the current time is used.
+    type:
+      - 'string'
+      - 'null'
+    format: date-time
+    example: null
+    default: null
+    x-internal: true
+  delinquencyPeriod:
+    description: |-
+      Length of time, in ISO-8601 durations format,
+      that is added to the due time of the order invoice to calculate the delinquency time of the invoice.
+    type:
+      - 'string'
+      - 'null'
+    example: P7D
+    default: null
+    x-internal: true
   abandonTime:
     type:
       - 'string'
