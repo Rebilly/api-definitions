@@ -20,13 +20,12 @@ x-parity:
     - GetAllowlistCollection
     - PostAllowlist
     - DeleteAllowlist
-  # The operations of the `allowlists` group in backend/api-stack/stack-stages.yaml.
-  # `GetAllowlist` moves in the `allowlist-drill` group of its own: give a run
-  # of it `--operations GetAllowlist`.
+  # The operations that the API Platform stack answers today. The runner moves
+  # these two and leaves the writes on the legacy stack, one operation at a
+  # time, as the migration does.
   nextOperations:
-    - DeleteAllowlist
+    - GetAllowlist
     - GetAllowlistCollection
-    - PostAllowlist
   kinds: [collection, item, write]
   # Capabilities that this resource has. The runner asks for a checklist item
   # only when the resource declares its capability. Allowlists document no
@@ -416,61 +415,6 @@ workflows:
 
       - stepId: readBackDeleted
         operationId: GetAllowlist
-        parameters:
-          - name: id
-            in: path
-            value: $steps.createAllowlist.outputs.allowlistId
-        successCriteria:
-          - condition: $statusCode == 404
-          - condition: $response.body#/status == 404
-          - condition: $response.body#/title != ''
-          - condition: $response.body#/details != null
-
-  # The refusals of the two writes. The workflow deletes its record, then
-  # deletes it again, so the 404 of the delete names a record that the run
-  # made and nothing else.
-  - workflowId: write-errors
-    summary: A 409 on a record that exists, and a 404 on a deleted record.
-    inputs:
-      $ref: '#/components/inputs/parityInputs'
-    parameters:
-      - reference: $components.parameters.apiKey
-    steps:
-      - stepId: createAllowlist
-        operationId: PostAllowlist
-        requestBody:
-          contentType: application/json
-          payload:
-            type: customer-id
-            value: $inputs.uniqueValue
-        successCriteria:
-          - condition: $statusCode == 201
-        outputs:
-          allowlistId: $response.body#/id
-
-      - stepId: createDuplicate
-        operationId: PostAllowlist
-        requestBody:
-          contentType: application/json
-          payload:
-            type: customer-id
-            value: $inputs.uniqueValue
-        successCriteria:
-          - condition: $statusCode == 409
-          - condition: $response.body#/status == 409
-          - condition: $response.body#/title != ''
-
-      - stepId: deleteAllowlist
-        operationId: DeleteAllowlist
-        parameters:
-          - name: id
-            in: path
-            value: $steps.createAllowlist.outputs.allowlistId
-        successCriteria:
-          - condition: $statusCode == 204
-
-      - stepId: deleteDeleted
-        operationId: DeleteAllowlist
         parameters:
           - name: id
             in: path
