@@ -5,7 +5,8 @@ info:
   version: 1.0.0
   description: >-
     The write workflows of `PutCustomField`, gate 3 of the pitch "Put the first
-    three write operations on the new API stack". `tools/parity/run.sh
+    three write operations on the new API stack", and the read shapes of
+    `GetCustomField` and `GetCustomFieldCollection`. `tools/parity/run.sh
     custom-fields` runs this file twice: once with the legacy stack, once with
     the API Platform stack. The API has no operation that deletes a custom
     field, so every run leaves its fields behind in the organization it runs
@@ -19,14 +20,28 @@ x-parity:
   operations:
     - PutCustomField
     - GetCustomField
-  # The write that moves to the API Platform stack. The read stays on the
-  # legacy stack.
+    - GetCustomFieldCollection
+  # Every operation of the file has a route on the API Platform stack. The stage
+  # file holds them in two groups, `custom-fields-put` for the write and
+  # `custom-fields` for the two reads, so a run on sandbox or live names the
+  # operations of one group: `--operations PutCustomField`, or
+  # `--operations GetCustomField,GetCustomFieldCollection`.
   nextOperations:
     - PutCustomField
-  kinds: [item, write]
+    - GetCustomField
+    - GetCustomFieldCollection
+  kinds: [collection, item, write]
   # A PUT creates a field (201) and updates it (200). Nothing deletes a field,
-  # so the resource does not declare `deletes`.
-  supports: [creates, updates, validation]
+  # so the resource does not declare `deletes`. The collection documents no
+  # `fields` parameter, but the API reads it on every collection, so the runner
+  # asks for it. It documents no `expand`, no CSV response and no value list
+  # filter.
+  supports: [fields, creates, updates, validation]
+  # A row order is no contract here: the legacy stack sorts the fields by
+  # nothing and takes no `sort`. The diff sorts the rows by name. The field of
+  # each pass has the same place in that order in both passes, because the
+  # names of the two passes differ in their last part only.
+  rowOrder: [name]
   # Volatile fields. Each pass names its own field, so the name differs between
   # the passes, and the links and the Location header carry it. The workflows
   # assert the name in each pass.
@@ -71,9 +86,10 @@ workflows:
   - workflowId: create-read-update-read
     summary: >-
       Create a field on subscriptions, read it back on subscriptions and on its
-      orders mirror, update it, read both back, update it with a form body and
-      read it back, update with each Accept, then a type change (422) and an
-      unknown resource type (400).
+      orders mirror, list the enabled fields of subscriptions in each shape of
+      the collection, update the field, read both back, update it with a form
+      body and read it back, update with each Accept, then a type change (422)
+      and an unknown resource type (400).
     inputs:
       $ref: '#/components/inputs/parityInputs'
     parameters:
@@ -145,6 +161,145 @@ workflows:
           - condition: $response.body#/type == 'string'
           - condition: $response.body#/description == 'Parity harness field'
           - condition: $response.body#/additionalSchema/maxLength == 100
+
+      # The enabled fields of subscriptions: the field of this pass and the enabled
+      # fields the organization had before the run. Each run disables its field at
+      # the end, so the field of pass one is disabled when pass two lists, and both
+      # passes list as many fields. The filter compares the value as it is sent
+      # with the column, which holds 1 for an enabled field.
+      - stepId: listEnabled
+        operationId: GetCustomFieldCollection
+        parameters:
+          - name: resource
+            in: path
+            value: subscriptions
+          - name: filter
+            in: query
+            value: isEnabled:1
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total >= 1
+          - condition: $response.body#/0/isEnabled == true
+
+      - stepId: limitZero
+        operationId: GetCustomFieldCollection
+        parameters:
+          - name: resource
+            in: path
+            value: subscriptions
+          - name: filter
+            in: query
+            value: isEnabled:1
+          - name: limit
+            in: query
+            value: 0
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total >= 1
+          - context: $response.body
+            condition: $[?length(@) == 0]
+            type: jsonpath
+
+      - stepId: limitAboveMaximum
+        operationId: GetCustomFieldCollection
+        parameters:
+          - name: resource
+            in: path
+            value: subscriptions
+          - name: filter
+            in: query
+            value: isEnabled:1
+          - name: limit
+            in: query
+            value: 1001
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total >= 1
+
+      - stepId: limitNotANumber
+        operationId: GetCustomFieldCollection
+        parameters:
+          - name: resource
+            in: path
+            value: subscriptions
+          - name: filter
+            in: query
+            value: isEnabled:1
+          - name: limit
+            in: query
+            value: abc
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total >= 1
+
+      - stepId: offsetBeyondTotal
+        operationId: GetCustomFieldCollection
+        parameters:
+          - name: resource
+            in: path
+            value: subscriptions
+          - name: filter
+            in: query
+            value: isEnabled:1
+          - name: offset
+            in: query
+            value: 9999
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total >= 1
+          - context: $response.body
+            condition: $[?length(@) == 0]
+            type: jsonpath
+
+      - stepId: fieldsNameAndIsEnabled
+        operationId: GetCustomFieldCollection
+        parameters:
+          - name: resource
+            in: path
+            value: subscriptions
+          - name: filter
+            in: query
+            value: isEnabled:1
+          - name: fields
+            in: query
+            value: name,isEnabled
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total >= 1
+          - condition: $response.body#/0/isEnabled == true
+
+      # The API ignores a filter field it does not know, so the isEnabled filter
+      # after it still holds the answer.
+      - stepId: unknownFilterField
+        operationId: GetCustomFieldCollection
+        parameters:
+          - name: resource
+            in: path
+            value: subscriptions
+          - name: filter
+            in: query
+            value: nosuchfield:whatever;isEnabled:1
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total >= 1
+          - condition: $response.body#/0/isEnabled == true
+
+      # The collection sorts by no field, so it ignores any sort.
+      - stepId: unknownSortField
+        operationId: GetCustomFieldCollection
+        parameters:
+          - name: resource
+            in: path
+            value: subscriptions
+          - name: filter
+            in: query
+            value: isEnabled:1
+          - name: sort
+            in: query
+            value: nosuchfield
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Pagination-Total >= 1
 
       - stepId: updateField
         operationId: PutCustomField
@@ -359,10 +514,12 @@ workflows:
           - condition: $response.body#/details != null
 
   # Authentication answers 401 before the stack switch runs, so both passes
-  # answer this step on the legacy pipeline. The step pins that the move leaves
-  # the 401 as it is.
+  # answer these steps on the legacy pipeline. The steps pin that the move
+  # leaves the 401 as it is.
   - workflowId: unauthorized
-    summary: A PUT with no API key creates nothing.
+    summary: >-
+      A PUT with no API key creates nothing, and a read of the collection or of
+      a field with no API key is refused.
     inputs:
       $ref: '#/components/inputs/parityInputs'
     steps:
@@ -380,6 +537,33 @@ workflows:
           payload:
             type: string
             description: Parity harness field
+        successCriteria:
+          - condition: $statusCode == 401
+          - condition: $response.body#/status == 401
+          - condition: $response.body#/title != ''
+          - condition: $response.body#/details != null
+
+      - stepId: noKeyCollection
+        operationId: GetCustomFieldCollection
+        parameters:
+          - name: resource
+            in: path
+            value: subscriptions
+        successCriteria:
+          - condition: $statusCode == 401
+          - condition: $response.body#/status == 401
+          - condition: $response.body#/title != ''
+          - condition: $response.body#/details != null
+
+      - stepId: noKeyItem
+        operationId: GetCustomField
+        parameters:
+          - name: resource
+            in: path
+            value: subscriptions
+          - name: name
+            in: path
+            value: '{$inputs.passValue}-nokey'
         successCriteria:
           - condition: $statusCode == 401
           - condition: $response.body#/status == 401
