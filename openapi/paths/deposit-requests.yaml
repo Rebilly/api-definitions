@@ -9,11 +9,7 @@ post:
   summary: Create a deposit request
   operationId: PostDepositRequest
   x-sdk-operation-name: create
-  description: |-
-    Creates a deposit request.
-    To complete the deposit, use the `cashierToken` from the response to show the customer a Cashier deposit form.
-    After the deposit, the customer is redirected to the `redirectUrl`.
-    Corresponding transaction webhooks are sent to webhooks subscribers.
+  description: Creates a deposit request.
   requestBody:
     content:
       application/json:
@@ -54,11 +50,7 @@ get:
   summary: Retrieve deposit requests
   operationId: GetDepositRequestCollection
   x-sdk-operation-name: getAll
-  description: |-
-    Retrieves a list of deposit requests.
-    The listed deposit requests omit the `cashierToken` property.
-    To obtain the token, use the [Create a deposit request](https://www.rebilly.com/catalog/all/deposits/postdepositrequest)
-    or [Retrieve a deposit request](https://www.rebilly.com/catalog/all/deposits/getdepositrequest) operation.
+  description: Retrieves a list of deposit requests.
   parameters:
     - $ref: ../components/parameters/collectionLimit.yaml
     - $ref: ../components/parameters/collectionOffset.yaml
