@@ -157,7 +157,10 @@ post:
     '403':
       $ref: ../components/responses/Forbidden.yaml
     '409':
-      description: One or more payout requests are already included in another batch.
+      description: |-
+        One or more payout requests are already included in another batch.
+        If the batch cannot be created because of a concurrent update to the same payout requests, a `409` error is returned.
+        Retry the request.
       $ref: ../components/responses/Conflict.yaml
     '422':
       $ref: ../components/responses/ValidationError.yaml

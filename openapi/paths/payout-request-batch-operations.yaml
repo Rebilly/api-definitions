@@ -143,6 +143,8 @@ post:
       description: |-
         Batch limit reached or would be exceeded by the request, a specified payout request is already associated with another batch, or a specified payout request is not associated with this batch.
         If an operation is `in-progress` on the batch, a `409` error is returned.
+        If the operation cannot proceed because of a concurrent update to the batch or to the payout requests in the operation, a `409` error is returned.
+        Retry the request.
       content:
         application/json:
           schema:
