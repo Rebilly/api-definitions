@@ -1,0 +1,24 @@
+description: Whop gateway configuration.
+allOf:
+  - $ref: ../GatewayAccount.yaml
+  - type: object
+    required:
+      - credentials
+    properties:
+      credentials:
+        type: object
+        description: Values that authenticate the merchant to Whop.
+        properties:
+          apiKey:
+            type: string
+            description: Account API key that authenticates requests to Whop.
+            format: password
+            writeOnly: true
+          accountId:
+            type: string
+            description: |-
+              ID of the Whop account.
+              The ID starts with `biz_`.
+        required:
+          - apiKey
+          - accountId
