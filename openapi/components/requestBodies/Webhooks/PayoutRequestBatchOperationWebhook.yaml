@@ -1,0 +1,58 @@
+content:
+  application/json:
+    schema:
+      type: object
+      required:
+        - operationId
+        - batchId
+        - eventType
+        - occurredTime
+        - _embedded
+        - _links
+      properties:
+        operationId:
+          description: ID of the payout request batch operation.
+          type: string
+          maxLength: 50
+          example: ope_0YVDMDE2BMC6KBB5MX76RF6T80
+        batchId:
+          description: ID of the payout request batch that the operation applies to.
+          type: string
+          maxLength: 50
+          example: prb_0YVDMDE2BMC6KBB5MX76RF6T80
+        eventType:
+          description: Type of event that triggered the webhook.
+          type: string
+          enum:
+            - payout-request-batch-operation-completed
+        occurredTime:
+          description: Date and time when the operation is completed.
+          type: string
+          format: date-time
+        _embedded:
+          type: object
+          description: Embedded objects related to the payout request batch operation.
+          required:
+            - payoutRequestBatchOperation
+          properties:
+            payoutRequestBatchOperation:
+              $ref: ../../schemas/PayoutRequestBatchOperation.yaml
+        _links:
+          type: array
+          description: Links to related resources.
+          items:
+            type: object
+            required:
+              - href
+              - rel
+            properties:
+              href:
+                description: URL of the link.
+                type: string
+              rel:
+                description: Type of relationship for the link.
+                type: string
+                enum:
+                  - payoutRequestBatchOperation
+                  - payoutRequestBatch
+description: Payload of a webhook event for a completed payout request batch operation.
