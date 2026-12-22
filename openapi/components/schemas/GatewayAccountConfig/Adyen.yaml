@@ -66,6 +66,22 @@ allOf:
                 account:
                   description: ID of the balance account where the split amount is sent.
                   type: string
+                splitAmountCustomField:
+                  description: |-
+                    Name of the `monetary` transaction custom field
+                    that contains the exact amount for the balance account.
+                    This property applies only to the `BalanceAccount` type,
+                    and another `BalanceAccount` item without this property is required.
+                    Commission and percentages are calculated on the full transaction amount,
+                    and the custom field amount is deducted from the remainder.
+                    If the transaction has no value for the custom field, no amount is sent to the balance account.
+                    If the custom field amount is negative, exceeds the remainder,
+                    or is not less than the transaction amount, the transaction is declined.
+                    If the custom field currency does not match the transaction currency,
+                    or currency conversion is required for the split payments, the transaction is declined.
+                    If the transaction is refunded, the custom field amount is refunded last.
+                  type: string
+                  example: contribution
                 merchantCountry:
                   description: Two-letter ISO 3166 alpha-2 code of the merchant's country.
                   type: string
