@@ -63,6 +63,16 @@ properties:
 
       If `renewalTime` is retained by setting `renewalPolicy` to `retainRecurring`, `retainTrialThenRecurring`, or `retainTrialOnly`,
       a pro rata debit is also applied for the time between `effectiveTime` and `renewalTime`, as a percentage of the normal period size.
+
+      The pro rata credit and debit are applied to items with a prepaid plan.
+      If an item has a postpaid plan and is not in a trial, the current period is billed when the period ends, and the following rules apply:
+
+      - If this value is `true`, the removed item is billed for the time between the start of the current period and `effectiveTime`, and the new item is billed from `effectiveTime`.
+      - If this value is `false`, the new item is billed for the whole period.
+        If the service periods are reset, the removed item is billed for the time between the start of the current period and `effectiveTime`.
+        If the service periods are retained, the removed item is not billed for the current period.
+
+      If an item has a metered billing plan, no pro rata credit or debit is applied, and the usage is billed at the renewal.
     type: boolean
   effectiveTime:
     description: |-
