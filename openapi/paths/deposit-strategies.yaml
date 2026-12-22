@@ -16,9 +16,10 @@ post:
     When more than one deposit amount strategy applies to a customer,
     the deposit amount strategy with the greater `priority` value is applied.
 
-    When a deposit amount strategy is created,
-    open cashier deposit requests in the `created`, `pending`, or `attempted` status expire within a few minutes.
-    The next cashier session uses the deposit amount strategy that applies to the deposit request.
+    When a deposit amount strategy is created, the change is applied to the next deposit.
+    When the cashier is loaded, the applicable deposit amount strategy specifies the amounts and the custom amount limits that are displayed in the cashier form and the express deposit form.
+    If a customer pays an amount that is no longer allowed by the deposit amount strategy, a `409 Conflict` error is returned, and the customer is not charged.
+    For more information, see [Create a deposit](https://www.rebilly.com/catalog/all/storefront-deposits/storefrontpostdeposit).
 
   requestBody:
     content:

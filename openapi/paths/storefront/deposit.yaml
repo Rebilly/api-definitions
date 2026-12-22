@@ -11,10 +11,29 @@ post:
   x-sdk-operation-name: create
   security:
     - CustomerJWT: []
-  description: Creates a deposit transaction.
+  description: |-
+    Creates a deposit transaction for the cashier associated with the cashier token.
+    The deposit request is created with the transaction.
+
+    `amount` and `coinAmount` are checked against the current deposit amount strategy.
+    If `amount` is not allowed by the deposit amount strategy, or `coinAmount` does not match the number of coins for `amount`,
+    a `409 Conflict` error is returned.
+    When this error is returned, the customer is not charged.
+
+    If a deposit with the same `key` exists for the cashier, the transaction associated with that deposit is returned,
+    and the customer is not charged again.
+
+    A customer can make up to six failed or unfinished deposits in one hour.
+    If a deposit transaction is `declined`, `abandoned`, or `canceled`, or the transaction result is `unknown`, the deposit is included in this limit.
   requestBody:
     $ref: ../../components/requestBodies/storefront/PostDeposit.yaml
   responses:
+    '200':
+      description: Transaction of the deposit with the same `key` retrieved.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/StorefrontTransaction.yaml
     '201':
       description: Transaction created.
       headers:
@@ -44,17 +63,54 @@ post:
       $ref: ../../components/responses/NotFound.yaml
     '409':
       description: |-
-        Promotion in `promotionId` does not apply to the deposit.
-        The deposit amount, currency, and payment method are checked against the promotion rules before the deposit is charged.
-        The customer is not charged.
+        Deposit is refused, and the customer is not charged.
+        The `type` value specifies the reason:
+
+        - `deposit-price-changed`: `amount` is not allowed by the current deposit amount strategy, or `coinAmount` does not match the number of coins for `amount`.
+          Retrieve the cashier to display the current deposit amounts, and send the deposit with a new `key`.
+        - `deposit-key-conflict`: A deposit with the same `key` and a different amount exists for the cashier.
+        - `promotion-ineligible`: Promotion in `promotionId` does not apply to the deposit.
+          The deposit amount, currency, and payment method are checked against the promotion rules before the deposit is charged.
+
+        If another cashier request of the customer is in progress, a `409 Conflict` error without `type` is returned.
+        Retry the request with the same `key`.
       content:
         application/json:
           schema:
-            $ref: ../../components/schemas/ProblemTypes/PromotionIneligible.yaml
+            anyOf:
+              - $ref: ../../components/schemas/ProblemTypes/DepositPriceChanged.yaml
+              - $ref: ../../components/schemas/ProblemTypes/DepositKeyConflict.yaml
+              - $ref: ../../components/schemas/ProblemTypes/PromotionIneligible.yaml
+              - $ref: ../../components/schemas/ProblemTypes/Conflict.yaml
     '422':
       $ref: ../../components/responses/ValidationError.yaml
     '429':
-      $ref: ../../components/responses/TooManyRequests.yaml
+      description: |-
+        Request rate limit exceeded, or the limit of six failed or unfinished deposits in the last hour is reached for the customer.
+        If the limit of failed or unfinished deposits is reached, `type` is `deposit-attempts-exceeded`, and the customer is not charged.
+      headers:
+        Rate-Limit-Limit:
+          $ref: ../../components/headers/Rate-Limit-Limit.yaml
+        Rate-Limit-Remaining:
+          description: |-
+            Number of requests still available for this rate limit.
+            For more information, see [Rate limits](#section/Rate-limits).
+          schema:
+            type: integer
+          example: 0
+        Rate-Limit-Retry-After:
+          $ref: ../../components/headers/Rate-Limit-Retry-After.yaml
+        Retry-After:
+          description: Number of seconds to wait before retrying the request.
+          schema:
+            type: integer
+          example: 1
+      content:
+        application/json:
+          schema:
+            anyOf:
+              - $ref: ../../components/schemas/ProblemTypes/TooManyRequests.yaml
+              - $ref: ../../components/schemas/ProblemTypes/DepositAttemptsExceeded.yaml
     '503':
       description: |-
         Deposit is refused because a condition of the deposit cannot be verified.

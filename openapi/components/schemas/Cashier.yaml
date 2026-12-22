@@ -47,8 +47,8 @@ properties:
     example: 0
   expirationTime:
     description: |-
-      Date and time at which the cashier expires.
-      The default expiration time is one hour after the request is created.
+      Date and time when `cashierToken` expires.
+      This value is `null` if the response does not include `cashierToken`.
     type:
       - 'string'
       - 'null'
@@ -66,17 +66,11 @@ properties:
     type: boolean
     readOnly: true
     description: Specifies if the customer can initiate a withdrawal.
-  lastDepositRequestId:
-    type: string
-    description: ID of the last deposit request that is made for this cashier.
-    example: dep_req_01K2HMPNTBDS92TA6W4EX3VJPM
   cashierToken:
     description: |-
       JSON Web Token (JWT) for the cashier.
-      This value is `null` if the associated deposit request is `expired` or `completed`.
-    type:
-      - 'string'
-      - 'null'
+      This token is used in the cashier form and the express deposit form to load the cashier and to make deposits and withdrawals until the token expires.
+    type: string
     readOnly: true
   createdTime:
     $ref: ./CreatedTime.yaml

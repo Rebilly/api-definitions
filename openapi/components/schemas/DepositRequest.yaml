@@ -2,6 +2,10 @@ type: object
 required:
   - websiteId
   - customerId
+  - transactionId
+  - key
+  - status
+  - amount
   - currency
 properties:
   id:
@@ -17,33 +21,44 @@ properties:
     example: web_0YV7DE4Z26DQSA1AC92FBJ7SEG
   customerId:
     $ref: ./CustomerId.yaml
-  transactionIds:
-    type: array
+  transactionId:
+    type: string
+    description: ID of the transaction associated with the deposit request.
+    readOnly: true
+    maxLength: 50
+    example: txn_01K2HMPNTBDS92TA6W4EX3VJPM
+  key:
+    type: string
     description: |-
-      List of transaction IDs that are associated with the deposit request.
-      This list includes transactions that are created from the deposit request.
-      There is a maximum of one `approved` transaction in the list.
-    items:
-      type: string
-      maxLength: 50
+      Key of the payment attempt that is used to create the deposit request.
+      The key is unique for each cashier.
+    readOnly: true
+    maxLength: 100
+    example: 0d6b1a2e-6f3c-4d47-9c1e-5b0f7a2c4e91
   status:
-    description: Status of the request.
+    description: Status of the deposit request, which is based on the result of the transaction.
     type: string
     readOnly: true
     enum:
-      - created
-      - pending
       - initiated
-      - attempted
       - completed
-      - expired
+      - failed
     x-enumDescriptions:
-      created: Request is created, but it has not been visited by a customer. This is a temporary state.
-      pending: Request has been visited by a customer, but no funds have been deposited yet. This is a temporary state.
-      initiated: A funds deposit transaction has been initiated. This is a temporary state.
-      attempted: A funds deposit transaction was attempted and declined. This is a temporary state.
-      completed: A funds deposit transaction has been approved and completed. This is a permanent state.
-      expired: Request expired without an approved deposit transaction. This is a permanent state.
+      initiated: |-
+        Transaction result is `unknown`.
+        This is a temporary state.
+      completed: Transaction result is `approved`, including a transaction that is waiting for capture.
+      failed: Transaction result is `declined`, `abandoned`, or `canceled`.
+  amount:
+    type: number
+    format: double
+    description: |-
+      Deposit amount, in `currency`.
+      This value is the `requestAmount` of the transaction, before any currency conversion.
+    readOnly: true
+    example: 97.97
+  currency:
+    $ref: ./CurrencyCode.yaml
   coinPricing:
     readOnly: true
     description: |-
@@ -52,116 +67,26 @@ properties:
     oneOf:
       - $ref: ./CoinPricing.yaml
       - type: 'null'
-  currency:
-    $ref: ./CurrencyCode.yaml
-  amounts:
-    type: array
-    description: |-
-      List of available deposit amounts.
-    items:
-      type: number
-      format: double
-      minimum: 0.01
-  defaultAmount:
+  coinAmount:
     type:
-      - 'number'
-      - 'null'
-    format: double
-    minimum: 0.01
-    description: |-
-      Value of the default amount in the amounts list.
-      This value is calculated from the `defaultIndex` property of the deposit strategy that is applied to the deposit request.
-  customAmount:
-    type:
-      - 'object'
+      - 'integer'
       - 'null'
     description: |-
-      Custom amount restrictions.
-      If this value is `null`,  custom amounts are prohibited.
-    required:
-      - minimum
-      - multipleOf
-      - maximum
-    properties:
-      minimum:
-        description: Minimum custom amount.
-        type: number
-        format: double
-        exclusiveMinimum: 0
-        maximum: 9999999
-      multipleOf:
-        description: |-
-          Multiple that is used to calculate valid custom amounts.
-          `multipleOf` must have no more than 4 decimal places.
-
-          A valid custom amount is a positive integer multiple of `multipleOf`, from `minimum` to `maximum`.
-          If `maximum` is `null`, 9999999 is used instead.
-
-          For example, if `minimum` is 5.30 and `multipleOf` is 0.50,
-          the valid custom amounts start at 5.50 and increase in increments of 0.50.
-          The last valid amount is the largest multiple of `multipleOf` that does not exceed `maximum`.
-        type: number
-        format: double
-        exclusiveMinimum: 0
-      maximum:
-        description: |-
-          Maximum custom amount.
-          If this value is `null`, the maximum custom amount is 9999999.
-          The range from `minimum` to `maximum` must include at least one multiple of `multipleOf`.
-        type:
-          - 'number'
-          - 'null'
-        format: double
-        exclusiveMinimum: 0
-        maximum: 9999999
-      buttonText:
-        type:
-          - 'object'
-          - 'null'
-        description: |-
-          Localized overrides for the custom amount button label, as a map of locale codes to display strings.
-          For example, `{"en-US": "Other amount", "fr": "Montant personnalisé"}`.
-          If this value is `null` or not provided, the default UI translation is used.
-        additionalProperties:
-          type: string
-        example:
-          en-US: Other amount
-          fr: Montant personnalisé
-  redirectUrl:
-    description: |-
-      URL to redirect the customer to when a deposit is completed.
-      The default value is the website URL.
-    type: string
-    maxLength: 2083
-    format: uri
-  expirationTime:
-    description: |-
-      Date and time when the deposit request expires.
-      The default expiration time is one hour from the time the request is created.
-    type: string
-    format: date-time
-  notificationUrl:
-    description: |-
-      URL where a server-to-server POST notification is sent.
-      This notification is sent when the transaction result is finalized after a timeout or an offsite interaction.
-
-      Do not interpret this notification as a confirmation,
-      complete a `GET` request to confirm the result of the transaction.
-      To ensure the request is not reattempted,
-      when the result is confirmed, respond with a `2xx` HTTP status code.
-
-      The following placeholders are available to use in this URI: `{id}` and `{result}`.
-      These placeholders are replaced the with the transaction ID and result accordingly.
+      Number of coins that are displayed to the customer for `amount` when the deposit request is created.
+      This value is `null` if the cash balance is credited for the deposit.
+    readOnly: true
+    minimum: 1
+    example: 1000
+  promotionId:
     type:
       - 'string'
       - 'null'
-    maxLength: 2083
-    format: uri
-  customFields:
     description: |-
-      Custom fields related to the deposit request.
-      Custom field values are copied to created transactions if matching custom fields (name, type) exist.
-    $ref: ./ResourceCustomFields.yaml
+      ID of the promotion that the customer selects for the deposit.
+      This value is `null` if no promotion is selected.
+    readOnly: true
+    maxLength: 50
+    example: prom_01KS2T05CHEN49NANT1CRVWGF8
   createdTime:
     $ref: ./CreatedTime.yaml
   updatedTime:
@@ -181,10 +106,10 @@ properties:
           type: string
           enum:
             - self
-            - transactions
+            - transaction
           x-enumDescriptions:
             self: Link to the deposit request.
-            transactions: Link to the deposit request transactions collection.
+            transaction: Link to the transaction associated with the deposit request.
   _embedded:
     type: object
     description: Embedded objects that are requested by the `expand` query parameter.
@@ -194,7 +119,6 @@ properties:
         type: object
       website:
         type: object
-      transactions:
-        type: array
-        maxItems: 10
-        description: Most recent associated transactions.
+      transaction:
+        type: object
+        description: Transaction associated with the deposit request.
