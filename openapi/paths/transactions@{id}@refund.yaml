@@ -15,8 +15,8 @@ post:
     If the parent transaction is an uncaptured `authorize` transaction or has status `waiting-capture`, a `void` child transaction is created for a full-amount request.
     To qualify for a void, the parent transaction must have a positive amount, no child transactions, and a non-alternative payment method.
     When the `void` transaction is approved, the status of the parent transaction changes to `voided`.
-    If the parent transaction is a completed `sale` or `capture`, a `refund` child transaction is created unless the payment gateway processes unsettled payments as voids.
-    For Adyen gateway accounts, `sale` transactions are captured immediately after authorization and are refunded rather than voided.
+    If the parent transaction is a completed `sale` or `capture`, a `refund` child transaction is created unless unsettled payments are processed as voids by the payment gateway.
+    For Adyen gateway accounts, `sale` transactions are captured immediately after authorization and refunded rather than voided.
 
     For more information, see [Transactions](https://www.rebilly.com/docs/dev-docs/transactions#type).
   parameters:
