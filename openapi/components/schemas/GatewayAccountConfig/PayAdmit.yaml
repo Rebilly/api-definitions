@@ -1,0 +1,24 @@
+description: PayAdmit gateway configuration.
+allOf:
+  - $ref: ../GatewayAccount.yaml
+  - type: object
+    required:
+      - credentials
+    properties:
+      credentials:
+        type: object
+        description: Values that authenticate the merchant to PayAdmit.
+        properties:
+          apiKey:
+            type: string
+            description: API key that is used to authenticate requests to PayAdmit.
+            format: password
+            writeOnly: true
+          signingKey:
+            type: string
+            description: Key that is used to verify the signature of PayAdmit webhooks.
+            format: password
+            writeOnly: true
+        required:
+          - apiKey
+          - signingKey
