@@ -9,9 +9,16 @@ post:
   operationId: PostTransactionRefund
   x-sdk-operation-name: refund
   description: |-
-    Refunds a transaction with a specified ID.
+    Refunds or voids a transaction with a specified ID.
+    The refund or void is in the same currency as the parent transaction.
 
-    The refund is in the same currency as the original transaction.
+    If the parent transaction is an uncaptured `authorize` transaction or has status `waiting-capture`, a `void` child transaction is created for a full-amount request.
+    To qualify for a void, the parent transaction must have a positive amount, no child transactions, and a non-alternative payment method.
+    When the `void` transaction is approved, the status of the parent transaction changes to `voided`.
+    If the parent transaction is a completed `sale` or `capture`, a `refund` child transaction is created unless the payment gateway processes unsettled payments as voids.
+    For Adyen gateway accounts, `sale` transactions are captured immediately after authorization and are refunded rather than voided.
+
+    For more information, see [Transactions](https://www.rebilly.com/docs/dev-docs/transactions#type).
   parameters:
     - $ref: ../components/parameters/collectionExpand.yaml
   requestBody:
