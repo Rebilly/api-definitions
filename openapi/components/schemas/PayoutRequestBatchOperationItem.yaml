@@ -6,6 +6,8 @@ required:
   - resourceId
   - outcome
   - reason
+  - parentResourceType
+  - parentResourceId
 properties:
   operationId:
     description: ID of the payout request batch operation.
@@ -16,8 +18,12 @@ properties:
   resourceType:
     description: |-
       Type of the item.
-      For the `process` operation, the item is a `payout-request-allocation`.
-      For the other operations, the item is a `payout-request`.
+      An item of an operation is a `payout-request`.
+      For a `process` operation, each pending allocation of a payout request is a sub-item with the `payout-request-allocation` type.
+      If a payout request is blocked or has the `fulfilled`, `canceled`, `split`, or `merged` status,
+      the allocations of the payout request are not sub-items.
+      For a `process` operation created before allocations are recorded under the payout requests,
+      all items are `payout-request-allocation` items with no parent.
     type: string
     readOnly: true
     enum:
@@ -35,18 +41,43 @@ properties:
     readOnly: true
     enum:
       - applied
+      - partial
       - skipped
       - unchanged
     x-enumDescriptions:
       applied: Action applies to the item.
+      partial: Action applies to some sub-items of the item and not to others.
       skipped: Item does not qualify for the action.
       unchanged: Item is already in the state that the action sets.
   reason:
     description: |-
-      Reason that the item does not qualify for the action.
+      Reason that the item does not qualify for the action, or that the action applies to the item only in part.
       This value is `null` if the outcome is `applied` or `unchanged`.
     type:
       - string
       - 'null'
     readOnly: true
     example: Payout request is blocked.
+  parentResourceType:
+    description: |-
+      Type of the item that the sub-item is recorded under.
+      This value is `null` if the item is not a sub-item.
+    type:
+      - string
+      - 'null'
+    readOnly: true
+    enum:
+      - payout-request
+      - null
+    example: payout-request
+  parentResourceId:
+    description: |-
+      ID of the item that the sub-item is recorded under.
+      For an allocation, this value is the ID of the payout request.
+      This value is `null` if the item is not a sub-item.
+    type:
+      - string
+      - 'null'
+    readOnly: true
+    maxLength: 50
+    example: pout_req_0YVDMDE2BMC6KBB5MX76RF6T80

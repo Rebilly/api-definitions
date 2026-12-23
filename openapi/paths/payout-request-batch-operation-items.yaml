@@ -11,13 +11,21 @@ get:
   x-sdk-operation-name: getAll
   description: |-
     Retrieves the items of a payout request batch operation.
-    Each item is a payout request, or an allocation for the `process` operation.
+    Each item is a payout request.
     The list includes the result for each item and the reason for each skipped item.
-    To list the payout requests or allocations of one operation, filter by `operationId`.
-    To list one result, filter by `outcome`, with the value `applied`, `skipped`, or `unchanged`.
+    To list the items of one operation, filter by `operationId`.
+    To list one result, filter by `outcome`, with the value `applied`, `partial`, `skipped`, or `unchanged`.
 
-    For `process` operations, and for some earlier operations,
-    the list includes only skipped payout requests or allocations.
+    For a `process` operation, each pending allocation of a payout request is a sub-item of that payout request.
+    If a payout request is blocked or has the `fulfilled`, `canceled`, `split`, or `merged` status,
+    the allocations of the payout request are not sub-items.
+    To list only payout requests, filter by `operationId` and `parentResourceId:null`.
+    To list the allocations of payout requests, filter by `operationId` and `parentResourceId`, with the IDs of the payout requests.
+    If a request filters by `parentResourceId` or `parentResourceType` without a filter by one `operationId`,
+    a `422` error is returned.
+
+    For a `process` operation created before allocations are recorded under the payout requests,
+    and for some earlier operations, the list includes only skipped payout requests or allocations.
   parameters:
     - $ref: ../components/parameters/collectionLimit.yaml
     - $ref: ../components/parameters/collectionOffset.yaml
@@ -42,5 +50,7 @@ get:
       $ref: ../components/responses/Unauthorized.yaml
     '403':
       $ref: ../components/responses/Forbidden.yaml
+    '422':
+      $ref: ../components/responses/ValidationError.yaml
     '429':
       $ref: ../components/responses/TooManyRequests.yaml

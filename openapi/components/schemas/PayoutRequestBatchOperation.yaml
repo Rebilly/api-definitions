@@ -12,6 +12,7 @@ required:
   - status
   - total
   - applied
+  - partial
   - skipped
   - unchanged
 properties:
@@ -78,26 +79,46 @@ properties:
       - completed
   total:
     description: |-
-      Number of payout requests, or allocations for `process`, that are included in the operation.
-      When the status of the operation is `completed`, this value is the sum of `applied`, `skipped`, and `unchanged`.
+      Number of payout requests that are included in the operation.
+      When the status of the operation is `completed`,
+      this value is the sum of `applied`, `partial`, `skipped`, and `unchanged`.
+      If a `process` operation is created before allocations are recorded under the corresponding payout requests,
+      these values are numbers of allocations.
     type: integer
     readOnly: true
     minimum: 0
     example: 1000
   applied:
-    description: Number of payout requests, or allocations for `process`, that the action applies to.
+    description: |-
+      Number of payout requests that the action applies to.
+      For a `process` operation, this value is the number of payout requests with all pending allocations sent for processing.
     type: integer
     readOnly: true
     minimum: 0
     example: 988
+  partial:
+    description: |-
+      Number of payout requests that the action applies to in part.
+      The action applies to some sub-items of the payout request and not to others.
+      For a `process` operation, this value is the number of payout requests with some pending allocations sent for processing
+      and some not sent.
+      For all other operations, this value is `0`.
+    type: integer
+    readOnly: true
+    minimum: 0
+    example: 0
   skipped:
-    description: Number of payout requests, or allocations for `process`, that do not qualify for the action.
+    description: |-
+      Number of payout requests that do not qualify for the action.
+      For a `process` operation, this value is the number of payout requests with pending allocations and none sent for processing.
     type: integer
     readOnly: true
     minimum: 0
     example: 12
   unchanged:
-    description: Number of payout requests, or allocations for `process`, that are unchanged.
+    description: |-
+      Number of payout requests that are unchanged.
+      For a `process` operation, this value is the number of payout requests with no pending allocations.
     type: integer
     readOnly: true
     minimum: 0

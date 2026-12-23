@@ -65,7 +65,7 @@ post:
       If the request includes `payoutRequestIds`,
       the operation checks only the specified payout requests to determine if they can be unblocked.
     - `auto-allocate`: Creates allocations automatically for payout requests that can be allocated.
-    - `process`: Queues pending allocations of the payout requests in the batch for processing.
+    - `process`: Sends pending allocations of the payout requests in the batch for processing.
     - `add`: Adds the specified payout requests, or the payout requests that match a filter, to the batch.
     - `remove`: Removes the specified payout requests from the batch.
     - `move`: Moves the specified payout requests from the source batch to a destination batch.
@@ -85,12 +85,16 @@ post:
     For `auto-allocate`, the action does not apply to a payout request that does not qualify for it.
     If a payout request has a final status or no remaining amount to allocate, the payout request is counted as unchanged.
 
-    For `process`, the operation queues each pending allocation of the batch that qualifies for processing.
-    The action does not apply to an allocation that is no longer `pending`,
-    or to an allocation with a payout request that is blocked.
-    The action also does not apply to an allocation with a payout request that has the `fulfilled`, `canceled`, `split`, or `merged` status.
-    The action also does not apply to an allocation with a gateway account that is not `active` or does not allow payouts.
-    If queueing fails, an error is returned.
+    For a `process` operation, each pending allocation of the batch that qualifies for processing is sent for processing.
+    The action does not apply to a payout request that is blocked,
+    or to a payout request that has the `fulfilled`, `canceled`, `split`, or `merged` status.
+    The action also does not apply to an allocation with a gateway account that is not `active` or is not activated for payouts.
+    If all pending allocations of a payout request are sent for processing, the payout request is counted as applied.
+    If some pending allocations of a payout request are sent and some are not, the payout request is counted as partially applied.
+    If no pending allocation of a payout request is sent, the payout request is counted as skipped.
+    If a payout request has no pending allocations, the payout request is counted as unchanged.
+
+    For a `process` operation, if sending fails, an error is returned.
     Allocations that are sent for processing before the failure remain `queued`,
     and the allocations that are not sent for processing return to `pending`.
 
@@ -105,7 +109,8 @@ post:
     If the batch does not exist, a `422` error is returned.
 
     The `201` response contains the stored operation.
-    To list the payout requests, or allocations for `process`, that the action does not apply to, with the reason for each,
+    For a `process` operation, the items of the operation also include the allocations of each payout request.
+    To list the payout requests that the action does not apply to, with the reason for each,
     use the [Retrieve payout request batch operation items](https://www.rebilly.com/catalog/all/transactions/getpayoutrequestbatchoperationitemcollection) operation.
     If the request fails, no operation is stored.
   requestBody:
