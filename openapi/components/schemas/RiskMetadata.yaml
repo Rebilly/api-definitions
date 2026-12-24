@@ -5,7 +5,8 @@ properties:
   ipAddress:
     description: |-
       Customer's IP address.
-      If a request with a publishable key includes this value, the IP address of the request replaces it.
+      If a request is authenticated with a publishable key, or as a customer or a guest,
+      this value is replaced with the IP address of the request.
     type:
       - 'string'
       - 'null'
@@ -25,7 +26,8 @@ properties:
   httpHeaders:
     description: |-
       Customer's HTTP headers.
-      If a request with a publishable key includes these headers, the headers of the request replace them.
+      If a request is authenticated with a publishable key, or as a customer or a guest,
+      these headers are replaced with the headers of the request.
     oneOf:
       - $ref: ./HttpHeaders.yaml
       - type: 'null'
