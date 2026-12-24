@@ -83,6 +83,11 @@ properties:
           If the request does not change `currentPeriodEnd`, the order renews immediately.
           In the response, this field remains `true`, and `endTime` contains the date and time when the trial ended.
           If only some items of an active order are in a trial, changing this value from `true` to `false` returns a 409 error.
+
+          To create an order without a trial, or to remove the trial from a pending order, set this value to `false`.
+          A pending order can have no trial because none of the plans of the order has a trial.
+          In that case, a value of `false` in a request to update the order has no effect.
+          The plan trials are then applied to the order items specified in the request.
         type: boolean
       endTime:
         description: |-
