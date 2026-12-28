@@ -104,3 +104,35 @@ properties:
         description: Last name of the user.
         type: string
         example: Doe
+  otherOrganizations:
+    description: |-
+      Organizations other than the organization of the request, where the API key has access and the signed-in user is also a member.
+      Organizations where the signed-in user is not a member are not listed.
+      To remove the API key from organizations in this array in the same request, specify their IDs in the `otherOrganizationIds` query parameter of the [Delete an organization API key](https://www.rebilly.com/catalog/all/api-keys/deleteorganizationapikey) operation.
+    type: array
+    readOnly: true
+    items:
+      type: object
+      required:
+        - id
+        - name
+        - canRemoveApiKey
+      properties:
+        id:
+          description: ID of the organization.
+          type: string
+          example: org_01HXMQ7YR9VHT7QTMA1NZJ8KGF
+        name:
+          description: Name of the organization.
+          type: string
+          example: Acme Inc.
+        canRemoveApiKey:
+          description: |-
+            Specifies if the signed-in user is permitted to remove the API key from the organization.
+            This value is `true` if the user owns the organization,
+            or has the `DeleteOrganizationApiKey` permission in the organization.
+            If the request is authenticated with an API key, that API key must also have the `DeleteOrganizationApiKey` permission in the organization.
+            This value is `false` if the organization requires multi-factor authentication (MFA) and the user has not passed MFA in the current session.
+            This value is also `false` if the IP address of the request is not allowed for the organization or for the user.
+          type: boolean
+          example: true

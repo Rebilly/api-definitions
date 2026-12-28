@@ -81,6 +81,20 @@ delete:
     If the API key has permissions that apply to every organization,
     and the owner is a member of more than 100 other organizations,
     a `409` error is returned.
+
+    To remove the API key from other organizations in the same request, specify them in `otherOrganizationIds`.
+    If no permissions remain in any organization, the API key is deleted.
+  parameters:
+    - name: otherOrganizationIds
+      in: query
+      description: |-
+        Comma-separated list of IDs of other organizations to remove the API key from.
+        Each ID must be listed in `otherOrganizations` of the API key with `canRemoveApiKey` set to `true`.
+        If an ID is not listed that way, a `422` error is returned, and the API key is not changed.
+      required: false
+      schema:
+        type: string
+        example: org_01HXMQ7YR9VHT7QTMA1NZJ8KGF,org_01HXMQ8B3D5W2KQJ0R7TAZ6YCN
   responses:
     '204':
       description: API key deleted.
@@ -97,5 +111,7 @@ delete:
       $ref: ../components/responses/NotFound.yaml
     '409':
       $ref: ../components/responses/Conflict.yaml
+    '422':
+      $ref: ../components/responses/ValidationError.yaml
     '429':
       $ref: ../components/responses/TooManyRequests.yaml
