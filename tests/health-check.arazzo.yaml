@@ -3,16 +3,43 @@ arazzo: 1.0.1
 info:
   title: Rebilly healthcheck
   version: 1.0.0
+  description: |-
+    Checks that the live and the sandbox API answer `GET /status`, and that the website serves the published spec.
+    Reunite runs this file every minute.
+    It reads the API description in this repository, so that the API checks do not depend on the website.
+    Each step names its host, because `GetStatus` lists the sandbox server first.
 
 sourceDescriptions:
   - name: Rebilly
     type: openapi
-    url: https://www.rebilly.com/_spec/catalog/all.yaml
+    url: ../openapi/openapi.yaml
 
 workflows:
   - workflowId: rebilly-api/status
     steps:
       - stepId: GetStatus
-        operationId: GetStatus
+        x-operation:
+          url: https://api.rebilly.com/status
+          method: get
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/status == 'ok'
+
+  - workflowId: rebilly-api-sandbox/status
+    steps:
+      - stepId: GetStatus
+        x-operation:
+          url: https://api-sandbox.rebilly.com/status
+          method: get
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/status == 'ok'
+
+  - workflowId: rebilly-website/spec
+    steps:
+      - stepId: GetSpec
+        x-operation:
+          url: https://www.rebilly.com/_spec/catalog/all.yaml
+          method: get
         successCriteria:
           - condition: $statusCode == 200
