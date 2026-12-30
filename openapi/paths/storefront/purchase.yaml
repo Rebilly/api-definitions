@@ -47,3 +47,14 @@ post:
       $ref: ../../components/responses/ValidationError.yaml
     '429':
       $ref: ../../components/responses/TooManyRequests.yaml
+    '503':
+      description: |-
+        Tax calculation temporarily unavailable.
+        The customer is not charged.
+        Retry the request.
+        If a `422` error is then returned because the email is taken, the customer account exists.
+        To continue the purchase, the customer must sign in.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/ProblemTypes/TaxCalculationUnavailable.yaml
